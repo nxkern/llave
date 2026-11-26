@@ -1,93 +1,113 @@
-# apolo-mobilke
+# Llave — Servicio Soberano de Autenticación Multifactorial
 
+**Versión 1.0.1** · Implementación propia de TOTP (RFC 6238) con servicio on-prem, IA local y cero dependencias de autenticación extranjeras.
 
+> No está afiliada a Authy ni copia su marca. Es una implementación abierta pensada para que el ciclo completo de identidad y las semillas permanezcan bajo control nacional e institucional.
 
-## Getting started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+## Arquitectura
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.nube.gob.ve/nxkern/apolo-mobilke.git
-git branch -M desarrollo
-git push -uf origin desarrollo
+Teléfono (Expo / React Native)        Servidor propio (Node)
+┌────────────────────────────┐        ┌─────────────────────────────┐
+│ PIN PBKDF2 + bloqueo       │        │ /api/enroll  → semilla      │
+│ TOTP SHA-1/256/512 offline │  HTTP  │ /api/verify  → JWT Ed25519  │
+│ AES-256-GCM en reposo      │◄──────►│ /api/session → validar JWT  │
+│ Panel "Servicio soberano"  │        │ /api/audit   → seudonimizado│
+└────────────────────────────┘        └─────────────────────────────┘
 ```
 
-## Integrate with your tools
+La app genera códigos **offline**, y opcionalmente los valida contra el servidor propio para obtener una sesión firmada, corregir deriva de reloj y alimentar el modelo de riesgo.
 
-* [Set up project integrations](https://gitlab.nube.gob.ve/nxkern/apolo-mobilke/-/settings/integrations)
+## Funcionalidades
 
-## Collaborate with your team
+- **PIN local de 6 dígitos** guardado como hash PBKDF2-HMAC-SHA1 con sal aleatoria; bloqueo exponencial tras 5 fallos.
+- **TOTP estándar**: SHA-1, SHA-256 y SHA-512; 6–8 dígitos; períodos de 15–120 s; ventana de verificación ±1 paso. SHA-1 es el valor por defecto al pegar una clave manual (compatibilidad con apps antiguas); una URI `otpauth://` trae su algoritmo y se respeta.
+- **Semillas CSPRNG** de 20/32/64 bytes según SHA-1/SHA-256/SHA-512 (`expo-crypto` en móvil, `node:crypto` en servidor).
+- **Cifrado en reposo** AES-256-GCM sobre el almacén seguro del sistema (Keychain / keystore). Web usa `localStorage` **solo para pruebas**.
+- **Servicio soberano**: inscripción, verificación, JWT EdDSA con claves locales, anti-replay, rate limiting, auditoría anonimizada e IA de riesgo.
+- **Corrección de deriva**: el servidor devuelve `driftSteps` y la app ajusta el reloj automáticamente.
+- **Bloqueo automático** al enviar la app a segundo plano y pantalla de error visible si falla el arranque.
+- **Interfaz renovada**: fondo con gradiente, tarjetas translúcidas, iconos vectoriales, códigos grandes, panel de ajustes tipo hoja inferior y diálogos propios compatibles con web y móvil (`expo-linear-gradient`, `@expo/vector-icons`, `expo-font`).
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+## Requisitos
 
-## Test and Deploy
+- Node 20+ y npm.
+- Expo Go **actualizado** (compatible con Expo SDK 58), emulador Android o simulador iOS.
+- Teléfono y computadora en la misma Wi-Fi, o modo túnel.
 
-Use the built-in continuous integration in GitLab.
+## Ejecutar
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+### 1. Servidor (validación, JWT, auditoría)
 
-***
+```bash
+npm install
+npm run server:keys     # opcional: claves locales AES-256 + Ed25519
+npm run server          # http://0.0.0.0:8787
+```
 
-# Editing this README
+Ver detalle de API, variables de entorno y despliegue en [`server/README.md`](server/README.md).
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+### 2. App móvil
 
-## Suggestions for a good README
+```bash
+npx expo start -c
+```
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+Escanea el QR con Expo Go. Si el celular usa datos móviles o la red bloquea LAN:
 
-## Name
-Choose a self-explaining name for your project.
+```bash
+npx expo start -c --tunnel ngrok
+```
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+> En Expo SDK 58, `--tunnel` solo usa el túnel firmado de Expo y pide `npx expo login`. La variante `--tunnel ngrok` usa `@expo/ngrok`, que ya está instalado como dependencia de desarrollo del proyecto, así que no necesita permisos globales ni `sudo`.
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+Para conectar la app al servidor, dentro del teléfono usa la IP local de la computadora, por ejemplo `http://192.168.1.10:8787`. En la app: **Ajustes → Servicio soberano (servidor)**. Si usas túnel, el servidor propio debe estar expuesto por HTTPS o detrás de la misma VPN; el túnel de Expo solo expone Metro.
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+Si Expo Go marca el proyecto incompatible, actualiza Expo Go (el proyecto usa SDK 58).
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+### Web
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+```bash
+npm run web
+```
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+La web usa `localStorage` porque `expo-secure-store` no tiene implementación web: **no guardes secretos reales ahí**.
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+## Verificación
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+```bash
+npm test              # 21 pruebas: RFC 2104/2202, 2898/6070, 4231, 6238, cola de almacenamiento y flujo HTTP end-to-end
+npm run typecheck
+npx expo-doctor       # 20/20
+npx expo export --platform android
+npx expo export --platform web
+```
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+La matriz completa de cumplimiento del pliego está en [`CUMPLIMIENTO.md`](CUMPLIMIENTO.md).
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+## Estructura
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+```
+src/core/       SHA-1/256/512, HMAC, PBKDF2, Base32, TOTP, AES-256-GCM, riesgo, PIN
+src/storage/    secure-store + cifrado local + configuración del servicio
+src/screens/    PIN, desbloqueo, cuentas, alta de cuenta, panel soberano
+src/components/ teclado numérico del PIN
+server/         servicio on-prem: JWT, replay, rate limit, auditoría e IA
+test/           pruebas de núcleo y criptografía
+server/*.test.ts prueba end-to-end del servicio
+```
 
-## License
-For open source projects, say how it is licensed.
+## Solución de problemas
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+- **Los códigos no coinciden con otra app**: si pegaste una clave Base32 sin URI, el algoritmo por defecto es SHA-1. Cambia a SHA-256/512 solo si el servicio lo indica. Si usas una URI `otpauth://`, el algoritmo se toma de ella. En **Ajustes → Servicio soberano → Diagnóstico TOTP** puedes ver los vectores RFC 6238 calculados en el propio dispositivo.
+- **"Borrar datos" parecía no borrar las claves**: las operaciones de almacenamiento pasan ahora por una cola, así que una escritura pendiente ya no puede recrear `llave.accounts` después del borrado. El borrado también se espera antes de pasar a la pantalla de PIN nuevo.
+- **La “x” de una cuenta no hacía nada en web**: `Alert.alert` de React Native Web ignora los botones del diálogo. Ahora el borrado individual y el borrado total usan un modal propio (`ConfirmDialog`) que funciona igual en web y móvil.
+- **Semilla SHA-512**: el botón “Generar semilla local” usa ahora 64 bytes cuando el algoritmo elegido es SHA-512 (20 para SHA-1, 32 para SHA-256).
+
+## Notas de seguridad
+
+- El PIN y las comparaciones de códigos usan tiempo constante.
+- La semilla entregada por `/api/enroll` se muestra **una sola vez**; después solo existe cifrada.
+- HTTP se usa solo en desarrollo local. En producción, exige **HTTPS** en un proxy propio y protege el perímetro con WAF/firewall (ver `server/README.md`).
+- `server/.keys/` y `server/.data/` están en `.gitignore`; las claves se crean con permisos `0600`.
+- Si desinstalas la app sin exportar, las semillas se pierden: no hay nube que las recupere. Es una decisión de soberanía, no un olvido.
