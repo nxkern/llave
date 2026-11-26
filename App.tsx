@@ -1,0 +1,278 @@
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import * as Crypto from 'expo-crypto';
+import AddAccountScreen from './src/screens/AddAccountScreen';
+import AccountsScreen from './src/screens/AccountsScreen';
+import ServiceScreen from './src/screens/ServiceScreen';
+import SetupScreen from './src/screens/SetupScreen';
+import UnlockScreen from './src/screens/UnlockScreen';
+import type { PinRecord } from './src/core/auth';
+import {
+  clearAll,
+  DEFAULT_SETTINGS,
+  loadAccounts,
+  loadPin,
+  loadServiceConfig,
+  loadSettings,
+  saveAccounts,
+  savePin,
+  saveServiceConfig,
+  saveSettings,
+  type Account,
+  type ServiceConfig,
+  type Settings,
+} from './src/storage/storage';
+import { colors } from './src/theme';
+
+type Phase = 'loading' | 'setup' | 'unlock' | 'list' | 'add' | 'service';
+
+const BOOT_TIMEOUT_MS = 10000;
+
+function describeError(error: unknown): string {
+  if (error instanceof Error) return `${error.name}: ${error.message}`;
+  return String(error);
+}
+
+export default function App() {
+  const [phase, setPhase] = useState<Phase>('loading');
+  const [bootError, setBootError] = useState<string | null>(null);
+  const [bootAttempt, setBootAttempt] = useState(0);
+  const [setupMode, setSetupMode] = useState<'create' | 'change'>('create');
+  const [pinRecord, setPinRecord] = useState<PinRecord | null>(null);
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [serviceConfig, setServiceConfig] = useState<ServiceConfig | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(
+        () => reject(new Error('El almacenamiento seguro no respondió. Revisa los permisos de la app.')),
+        BOOT_TIMEOUT_MS,
+      );
+    });
+
+    Promise.race([
+      Promise.all([loadPin(), loadSettings(), loadAccounts(), loadServiceConfig()]),
+      timeout,
+    ])
+      .then(([pin, savedSettings, savedAccounts, savedService]) => {
+        if (!mounted) return;
+        setPinRecord(pin);
+        setSettings(savedSettings);
+        setAccounts(savedAccounts);
+        setServiceConfig(
+          savedService ?? {
+            url: '',
+            deviceId: Array.from(Crypto.getRandomBytes(16))
+              .map((byte) => byte.toString(16).padStart(2, '0'))
+              .join(''),
+          },
+        );
+        setBootError(null);
+        setPhase(pin ? 'unlock' : 'setup');
+      })
+      .catch((error: unknown) => {
+        console.error('[Llave] Error al iniciar:', error);
+        if (!mounted) return;
+        setBootError(describeError(error));
+      })
+      .finally(() => {
+        if (timer) clearTimeout(timer);
+      });
+
+    return () => {
+      mounted = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, [bootAttempt]);
+
+  // Al pasar a segundo plano se pide el PIN otra vez al volver.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') {
+        setPhase((current) =>
+          current === 'list' || current === 'add' || current === 'service' ? 'unlock' : current,
+        );
+      }
+    });
+    return () => subscription.remove();
+  }, []);
+
+  const updateSettings = (next: Settings) => {
+    setSettings(next);
+    void saveSettings(next);
+  };
+
+  const finishSetup = (record: PinRecord) => {
+    setPinRecord(record);
+    void savePin(record);
+    setPhase('list');
+  };
+
+  const addAccount = (account: Account) => {
+    const next = [...accounts, account];
+    setAccounts(next);
+    void saveAccounts(next);
+    setPhase('list');
+  };
+
+  const saveEnrolledAccount = (account: Account) => {
+    const next = [...accounts, account];
+    setAccounts(next);
+    void saveAccounts(next);
+  };
+
+  const updateService = (next: ServiceConfig) => {
+    setServiceConfig(next);
+    void saveServiceConfig(next);
+  };
+
+  const deleteAccount = (id: string) => {
+    const next = accounts.filter((account) => account.id !== id);
+    setAccounts(next);
+    void saveAccounts(next);
+  };
+
+  const resetEverything = async () => {
+    await clearAll();
+    setPinRecord(null);
+    setSettings(DEFAULT_SETTINGS);
+    setAccounts([]);
+    setServiceConfig(null);
+    setSetupMode('create');
+    setPhase('setup');
+  };
+
+  if (bootError) {
+    return (
+      <View style={styles.loading}>
+        <StatusBar style="light" />
+        <Text style={styles.errorTitle}>No se pudo abrir Llave</Text>
+        <Text style={styles.errorMessage}>{bootError}</Text>
+        <Pressable
+          style={styles.retryButton}
+          onPress={() => {
+            setBootError(null);
+            setPhase('loading');
+            setBootAttempt((value) => value + 1);
+          }}
+          accessibilityRole="button"
+        >
+          <Text style={styles.retryText}>Reintentar</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  if (phase === 'loading') {
+    return (
+      <View style={styles.loading}>
+        <StatusBar style="light" />
+        <ActivityIndicator color={colors.accent} size="large" />
+      </View>
+    );
+  }
+
+  if (phase === 'setup') {
+    return (
+      <>
+        <StatusBar style="light" />
+        <SetupScreen
+          pinRecord={setupMode === 'change' ? pinRecord : null}
+          onDone={finishSetup}
+          onCancel={pinRecord ? () => setPhase('list') : undefined}
+        />
+      </>
+    );
+  }
+
+  if (phase === 'unlock' && pinRecord) {
+    return (
+      <>
+        <StatusBar style="light" />
+        <UnlockScreen
+          pinRecord={pinRecord}
+          settings={settings}
+          onSettingsChange={updateSettings}
+          onSuccess={() => setPhase('list')}
+          onReset={resetEverything}
+        />
+      </>
+    );
+  }
+
+  if (phase === 'add') {
+    return (
+      <>
+        <StatusBar style="light" />
+        <AddAccountScreen onSave={addAccount} onCancel={() => setPhase('list')} />
+      </>
+    );
+  }
+
+  if (phase === 'service' && serviceConfig) {
+    return (
+      <>
+        <StatusBar style="light" />
+        <ServiceScreen
+          config={serviceConfig}
+          accounts={accounts}
+          onConfigChange={updateService}
+          onEnrolled={saveEnrolledAccount}
+          onDrift={(seconds) => updateSettings({ ...settings, offsetSec: seconds })}
+          onBack={() => setPhase('list')}
+        />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <StatusBar style="light" />
+      <AccountsScreen
+        accounts={accounts}
+        settings={settings}
+        onSettingsChange={updateSettings}
+        onAdd={() => setPhase('add')}
+        onDelete={deleteAccount}
+        onLock={() => setPhase('unlock')}
+        onService={() => setPhase('service')}
+        onChangePin={() => {
+          setSetupMode('change');
+          setPhase('setup');
+        }}
+        onReset={resetEverything}
+      />
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  loading: {
+    flex: 1,
+    backgroundColor: colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  errorTitle: { color: colors.text, fontSize: 20, fontWeight: '700', textAlign: 'center' },
+  errorMessage: {
+    color: colors.muted,
+    fontSize: 13,
+    textAlign: 'center',
+    lineHeight: 19,
+    marginTop: 12,
+  },
+  retryButton: {
+    marginTop: 24,
+    backgroundColor: colors.accent,
+    borderRadius: 12,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+  },
+  retryText: { color: colors.background, fontWeight: '700' },
+});
