@@ -1,0 +1,45 @@
+export type OtpauthAccount = {
+  label: string;
+  issuer?: string;
+  secret: string;
+  period: number;
+  digits: number;
+  algorithm: string;
+};
+
+function decode(value: string): string {
+  try {
+    return decodeURIComponent(value.replace(/\+/g, ' '));
+  } catch {
+    return value;
+  }
+}
+
+/** Parsea una URI otpauth://totp/... sin depender de `URL`, que no está en todos los Hermes. */
+export function parseOtpauth(uri: string): OtpauthAccount | null {
+  const match = /^otpauth:\/\/totp\/([^?]+)\?(.*)$/i.exec(uri.trim());
+  if (!match) return null;
+
+  const params: Record<string, string> = {};
+  for (const pair of match[2].split('&')) {
+    const index = pair.indexOf('=');
+    if (index < 0) continue;
+    params[decode(pair.slice(0, index)).toLowerCase()] = decode(pair.slice(index + 1));
+  }
+
+  if (!params.secret) return null;
+
+  const label = decode(match[1]);
+  const issuerFromLabel = label.includes(':') ? label.slice(0, label.indexOf(':')) : undefined;
+  const period = params.period ? Number(params.period) : 30;
+  const digits = params.digits ? Number(params.digits) : 6;
+
+  return {
+    label: label.includes(':') ? label.slice(label.indexOf(':') + 1).trim() : label.trim(),
+    issuer: params.issuer || issuerFromLabel,
+    secret: params.secret.replace(/\s/g, ''),
+    period: Number.isInteger(period) && period >= 15 && period <= 120 ? period : 30,
+    digits: Number.isInteger(digits) && digits >= 6 && digits <= 8 ? digits : 6,
+    algorithm: (params.algorithm || 'SHA1').toUpperCase(),
+  };
+}
