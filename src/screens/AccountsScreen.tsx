@@ -1,0 +1,630 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  FlatList,
+  Modal,
+  Pressable,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
+import Background from '../components/Background';
+import ConfirmDialog from '../components/ConfirmDialog';
+import GradientButton from '../components/GradientButton';
+import { totp } from '../core/totp';
+import { colors, mono, radius, shadow } from '../theme';
+import type { Account, Settings } from '../storage/storage';
+
+type Props = {
+  accounts: Account[];
+  settings: Settings;
+  onSettingsChange: (settings: Settings) => void;
+  onAdd: () => void;
+  onDelete: (id: string) => void;
+  onLock: () => void;
+  onService: () => void;
+  onChangePin: () => void;
+  onReset: () => void;
+};
+
+const AVATARS = ['#2DD4BF', '#818CF8', '#F472B6', '#FBBF24'];
+
+function formatCode(code: string): string {
+  return code.length === 6 ? `${code.slice(0, 3)} ${code.slice(3)}` : code;
+}
+
+export default function AccountsScreen({
+  accounts,
+  settings,
+  onSettingsChange,
+  onAdd,
+  onDelete,
+  onLock,
+  onService,
+  onChangePin,
+  onReset,
+}: Props) {
+  const [now, setNow] = useState(Date.now());
+  const [showSettings, setShowSettings] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<Account | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!copiedId) return;
+    const timer = setTimeout(() => setCopiedId(null), 1600);
+    return () => clearTimeout(timer);
+  }, [copiedId]);
+
+  const codes = useMemo(
+    () =>
+      accounts.map((account) => {
+        try {
+          return totp(
+            account.secret,
+            now,
+            account.period,
+            account.digits,
+            settings.offsetSec,
+            account.algorithm,
+          );
+        } catch {
+          return null;
+        }
+      }),
+    [accounts, now, settings.offsetSec],
+  );
+
+  const remove = (account: Account) => {
+    setPendingDelete(account);
+  };
+
+  const copy = async (account: Account, code: string) => {
+    await Clipboard.setStringAsync(code);
+    setCopiedId(account.id);
+  };
+
+  const changeOffset = (delta: number) => {
+    const next = Math.max(-300, Math.min(300, settings.offsetSec + delta));
+    onSettingsChange({ ...settings, offsetSec: next });
+  };
+
+  const reset = () => {
+    setShowSettings(false);
+    setConfirmReset(true);
+  };
+
+  const header = (
+    <View style={styles.header}>
+      <View style={styles.headerTop}>
+        <View style={styles.headerText}>
+          <Text style={styles.eyebrow}>LLAVE · TOTP</Text>
+          <Text style={styles.title}>Mis códigos</Text>
+          <Text style={styles.subtitle}>Se generan en tu dispositivo, sin internet.</Text>
+        </View>
+        <Pressable
+          onPress={() => setShowSettings(true)}
+          style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel="Ajustes"
+        >
+          <Ionicons name="settings-outline" size={21} color={colors.text} />
+        </Pressable>
+      </View>
+
+      <View style={styles.securityPill}>
+        <Ionicons name="shield-checkmark" size={13} color={colors.accent} />
+        <Text style={styles.securityText}>Cifrado local · AES-256</Text>
+      </View>
+
+      {settings.offsetSec !== 0 && (
+        <View style={styles.offsetBadge}>
+          <Ionicons name="time-outline" size={12} color={colors.warning} />
+          <Text style={styles.offsetText}>
+            Reloj ajustado {settings.offsetSec > 0 ? '+' : ''}
+            {settings.offsetSec} s
+          </Text>
+        </View>
+      )}
+
+      {accounts.length === 0 ? (
+        <View style={styles.empty}>
+          <View style={styles.emptyIcon}>
+            <Ionicons name="key-outline" size={28} color={colors.accent} />
+          </View>
+          <Text style={styles.emptyTitle}>Tu primera llave</Text>
+          <Text style={styles.emptyText}>
+            Agrega un secreto TOTP o pega la URI otpauth:// que te dio tu servicio.
+          </Text>
+        </View>
+      ) : (
+        <View style={styles.sectionRow}>
+          <Text style={styles.sectionLabel}>
+            {accounts.length} {accounts.length === 1 ? 'cuenta' : 'cuentas'}
+          </Text>
+          <Text style={styles.sectionHint}>Toca un código para copiarlo</Text>
+        </View>
+      )}
+    </View>
+  );
+
+  return (
+    <Background>
+      <SafeAreaView style={styles.safe}>
+        <FlatList
+          data={accounts}
+          keyExtractor={(item) => item.id}
+          ListHeaderComponent={header}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          renderItem={({ item, index }) => {
+            const result = codes[index];
+            const progress = result ? result.remainingMs / (item.period * 1000) : 0;
+            const copied = copiedId === item.id;
+            const avatar = AVATARS[index % AVATARS.length];
+
+            return (
+              <View style={[styles.card, shadow.card]}>
+                <View style={styles.cardTop}>
+                  <View style={styles.accountRow}>
+                    <View style={[styles.avatar, { backgroundColor: avatar }]}>
+                      <Text style={styles.avatarText}>
+                        {item.alias.trim().charAt(0).toUpperCase() || '#'}
+                      </Text>
+                    </View>
+                    <View style={styles.cardInfo}>
+                      <Text style={styles.alias} numberOfLines={1}>
+                        {item.alias}
+                      </Text>
+                      <Text style={styles.issuer} numberOfLines={1}>
+                        {item.issuer || 'Autenticador'}
+                      </Text>
+                    </View>
+                  </View>
+                  <Pressable
+                    onPress={() => remove(item)}
+                    style={({ pressed }) => [styles.deleteButton, pressed && styles.pressed]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Eliminar ${item.alias}`}
+                  >
+                    <Ionicons name="trash-outline" size={17} color={colors.faint} />
+                  </Pressable>
+                </View>
+
+                <Pressable
+                  onPress={() => result && copy(item, result.code)}
+                  style={({ pressed }) => [styles.codeButton, pressed && styles.codePressed]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Copiar código"
+                >
+                  <Text style={styles.code}>{result ? formatCode(result.code) : '------'}</Text>
+                  <View style={styles.copyRow}>
+                    <Ionicons
+                      name={copied ? 'checkmark-circle' : 'copy-outline'}
+                      size={13}
+                      color={copied ? colors.accent : colors.faint}
+                    />
+                    <Text style={[styles.copyHint, copied && styles.copyHintDone]}>
+                      {copied ? 'Copiado' : 'Copiar código'}
+                    </Text>
+                  </View>
+                </Pressable>
+
+                <View style={styles.track}>
+                  <LinearGradient
+                    colors={['#2DD4BF', '#818CF8']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={[
+                      styles.fill,
+                      { width: `${Math.max(0, progress) * 100}%` as `${number}%` },
+                    ]}
+                  />
+                </View>
+
+                <View style={styles.metaRow}>
+                  <View style={styles.metaItem}>
+                    <Ionicons name="time-outline" size={12} color={colors.muted} />
+                    <Text style={styles.metaText}>
+                      {result ? `${Math.ceil(result.remainingMs / 1000)} s` : 'inválida'}
+                    </Text>
+                  </View>
+                  <View style={styles.dotSep} />
+                  <Text style={styles.metaText}>
+                    {item.period} s · {item.digits} dígitos
+                  </Text>
+                  <View style={styles.algoPill}>
+                    <Text style={styles.algoText}>{item.algorithm}</Text>
+                  </View>
+                </View>
+              </View>
+            );
+          }}
+        />
+
+        {!showSettings && pendingDelete === null && !confirmReset && (
+          <GradientButton
+            label="Agregar cuenta"
+            icon="add"
+            onPress={onAdd}
+            style={styles.addButton}
+          />
+        )}
+
+        <Modal
+          visible={showSettings}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setShowSettings(false)}
+        >
+          <View style={styles.backdrop}>
+            <Pressable
+              style={StyleSheet.absoluteFill}
+              onPress={() => setShowSettings(false)}
+              accessibilityLabel="Cerrar ajustes"
+            />
+            <View style={styles.sheet} accessibilityLabel="Ajustes">
+              <View style={styles.handle} />
+              <View style={styles.sheetHeader}>
+                <Text style={styles.sheetTitle}>Ajustes</Text>
+                <Pressable
+                  onPress={() => setShowSettings(false)}
+                  style={styles.sheetClose}
+                  accessibilityRole="button"
+                  accessibilityLabel="Cerrar ajustes"
+                >
+                  <Ionicons name="close" size={19} color={colors.muted} />
+                </Pressable>
+              </View>
+
+              <View style={styles.settingCard}>
+                <View style={styles.settingTitleRow}>
+                  <Ionicons name="time-outline" size={15} color={colors.accent} />
+                  <Text style={styles.settingLabel}>Reloj del dispositivo</Text>
+                </View>
+                <Text style={styles.settingHelp}>
+                  Si los códigos no coinciden con los del servicio, corrige aquí la diferencia.
+                </Text>
+                <View style={styles.offsetRow}>
+                  <Pressable onPress={() => changeOffset(-5)} style={styles.offsetButton}>
+                    <Ionicons name="remove" size={18} color={colors.text} />
+                  </Pressable>
+                  <View style={styles.offsetValueWrap}>
+                    <Text style={styles.offsetValue}>
+                      {settings.offsetSec > 0 ? '+' : ''}
+                      {settings.offsetSec} s
+                    </Text>
+                    <Text style={styles.offsetUnit}>desfase</Text>
+                  </View>
+                  <Pressable onPress={() => changeOffset(5)} style={styles.offsetButton}>
+                    <Ionicons name="add" size={18} color={colors.text} />
+                  </Pressable>
+                </View>
+              </View>
+
+              <View style={styles.sheetList}>
+                <Pressable
+                  style={styles.sheetItem}
+                  onPress={() => {
+                    setShowSettings(false);
+                    onService();
+                  }}
+                >
+                  <View style={styles.sheetItemIcon}>
+                    <Ionicons name="server-outline" size={17} color={colors.accent} />
+                  </View>
+                  <Text style={styles.sheetItemText}>Servicio soberano</Text>
+                  <Ionicons name="chevron-forward" size={16} color={colors.faint} />
+                </Pressable>
+
+                <Pressable
+                  style={styles.sheetItem}
+                  onPress={() => {
+                    setShowSettings(false);
+                    onChangePin();
+                  }}
+                >
+                  <View style={styles.sheetItemIcon}>
+                    <Ionicons name="key-outline" size={17} color={colors.violet} />
+                  </View>
+                  <Text style={styles.sheetItemText}>Cambiar PIN</Text>
+                  <Ionicons name="chevron-forward" size={16} color={colors.faint} />
+                </Pressable>
+
+                <Pressable
+                  style={styles.sheetItem}
+                  onPress={() => {
+                    setShowSettings(false);
+                    onLock();
+                  }}
+                >
+                  <View style={styles.sheetItemIcon}>
+                    <Ionicons name="lock-closed-outline" size={17} color={colors.text} />
+                  </View>
+                  <Text style={styles.sheetItemText}>Bloquear ahora</Text>
+                  <Ionicons name="chevron-forward" size={16} color={colors.faint} />
+                </Pressable>
+
+                <Pressable style={[styles.sheetItem, styles.sheetItemLast]} onPress={reset}>
+                  <View style={[styles.sheetItemIcon, styles.sheetItemIconDanger]}>
+                    <Ionicons name="trash-outline" size={17} color={colors.danger} />
+                  </View>
+                  <Text style={[styles.sheetItemText, styles.dangerText]}>
+                    Borrar todos los datos
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        </Modal>
+
+        <ConfirmDialog
+          visible={pendingDelete !== null}
+          title="Eliminar cuenta"
+          message={pendingDelete ? `¿Quitar "${pendingDelete.alias}" de este dispositivo?` : ''}
+          confirmLabel="Eliminar"
+          destructive
+          onCancel={() => setPendingDelete(null)}
+          onConfirm={() => {
+            if (pendingDelete) onDelete(pendingDelete.id);
+            setPendingDelete(null);
+          }}
+        />
+
+        <ConfirmDialog
+          visible={confirmReset}
+          title="Borrar todos los datos"
+          message="Se eliminarán el PIN, las cuentas y la configuración del servidor. No se puede deshacer."
+          confirmLabel="Borrar todo"
+          destructive
+          onCancel={() => setConfirmReset(false)}
+          onConfirm={() => {
+            setConfirmReset(false);
+            onReset();
+          }}
+        />
+      </SafeAreaView>
+    </Background>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1 },
+  listContent: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 110, flexGrow: 1 },
+  header: { marginBottom: 16 },
+  headerTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+  headerText: { flex: 1, paddingRight: 12 },
+  eyebrow: {
+    color: colors.accent,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.8,
+    marginBottom: 6,
+  },
+  title: { color: colors.text, fontSize: 30, fontWeight: '800', letterSpacing: -0.8 },
+  subtitle: { color: colors.muted, fontSize: 13, marginTop: 5, lineHeight: 19 },
+  iconButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 15,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  securityPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    marginTop: 16,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+    backgroundColor: colors.accentSoft,
+  },
+  securityText: { color: colors.accent, fontSize: 11, fontWeight: '700' },
+  offsetBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    marginTop: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(251,191,36,0.10)',
+  },
+  offsetText: { color: colors.warning, fontSize: 11.5 },
+  sectionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 24,
+    marginBottom: 10,
+  },
+  sectionLabel: {
+    color: colors.muted,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+  },
+  sectionHint: { color: colors.faint, fontSize: 10.5 },
+  empty: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.xl,
+    padding: 28,
+    alignItems: 'center',
+    marginTop: 24,
+  },
+  emptyIcon: {
+    width: 62,
+    height: 62,
+    borderRadius: 22,
+    backgroundColor: colors.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+  },
+  emptyTitle: { color: colors.text, fontSize: 18, fontWeight: '800' },
+  emptyText: {
+    color: colors.muted,
+    fontSize: 13,
+    textAlign: 'center',
+    lineHeight: 20,
+    marginTop: 8,
+    maxWidth: 280,
+  },
+  card: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.xl,
+    padding: 18,
+    marginBottom: 14,
+  },
+  cardTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+  accountRow: { flexDirection: 'row', alignItems: 'center', flex: 1, gap: 11 },
+  avatar: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: colors.onAccent, fontSize: 16, fontWeight: '800' },
+  cardInfo: { flex: 1 },
+  alias: { color: colors.text, fontSize: 16, fontWeight: '700', letterSpacing: -0.2 },
+  issuer: { color: colors.muted, fontSize: 11.5, marginTop: 2 },
+  deleteButton: {
+    width: 34,
+    height: 34,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+  },
+  codeButton: { alignItems: 'center', paddingTop: 16, paddingBottom: 14 },
+  codePressed: { opacity: 0.7 },
+  code: {
+    color: colors.text,
+    fontSize: 40,
+    fontWeight: '800',
+    letterSpacing: 3,
+    fontFamily: mono,
+  },
+  copyRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 },
+  copyHint: { color: colors.faint, fontSize: 10.5 },
+  copyHintDone: { color: colors.accent, fontWeight: '700' },
+  track: {
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.surfaceLight,
+    overflow: 'hidden',
+  },
+  fill: { height: '100%', borderRadius: 2 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', marginTop: 11, gap: 7 },
+  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  metaText: { color: colors.muted, fontSize: 10.5 },
+  dotSep: { width: 3, height: 3, borderRadius: 2, backgroundColor: colors.faint },
+  algoPill: {
+    marginLeft: 'auto',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
+    backgroundColor: colors.violetSoft,
+  },
+  algoText: { color: colors.violet, fontSize: 9, fontWeight: '800', letterSpacing: 0.5 },
+  addButton: { position: 'absolute', left: 20, right: 20, bottom: 22 },
+  pressed: { opacity: 0.6 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(2,5,12,0.72)', justifyContent: 'flex-end' },
+  sheet: {
+    backgroundColor: colors.surfaceElevated,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 20,
+    paddingBottom: 30,
+  },
+  handle: {
+    width: 38,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.borderStrong,
+    alignSelf: 'center',
+    marginTop: 10,
+    marginBottom: 14,
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+  },
+  sheetTitle: { color: colors.text, fontSize: 21, fontWeight: '800', letterSpacing: -0.4 },
+  sheetClose: {
+    width: 32,
+    height: 32,
+    borderRadius: 11,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  settingCard: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.large,
+    padding: 15,
+  },
+  settingTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  settingLabel: { color: colors.text, fontSize: 14, fontWeight: '700' },
+  settingHelp: { color: colors.muted, fontSize: 11.5, lineHeight: 17, marginTop: 6 },
+  offsetRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 14,
+  },
+  offsetButton: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: colors.surfaceLight,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  offsetValueWrap: { alignItems: 'center' },
+  offsetValue: { color: colors.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.4 },
+  offsetUnit: { color: colors.faint, fontSize: 9.5, letterSpacing: 0.8, textTransform: 'uppercase' },
+  sheetList: { marginTop: 14 },
+  sheetItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  sheetItemLast: { borderBottomWidth: 0 },
+  sheetItemIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sheetItemIconDanger: { backgroundColor: colors.dangerSoft },
+  sheetItemText: { flex: 1, color: colors.text, fontSize: 14.5, fontWeight: '600' },
+  dangerText: { color: colors.danger },
+});
