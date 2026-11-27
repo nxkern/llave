@@ -35,8 +35,8 @@ Variables de entorno (todas opcionales):
 |---|---|---|
 | `GET` | `/health` | Estado del servicio (sin datos sensibles) |
 | `GET` | `/api/public-key` | Clave pública Ed25519 (`kid`, `pem`) para que plataformas propias verifiquen los JWT sin proveedores externos |
-| `POST` | `/api/enroll` | `{ alias }` → `{ accountId, uri, algorithm, period, digits }`. La semilla se entrega **una sola vez** y se guarda cifrada con AES-256-GCM. |
-| `POST` | `/api/integrations/enroll` | Requiere `x-admin-token`. `{ alias }` → `{ accountId, uri, qr, serverUrl, ... }`. Igual que `/api/enroll`, pero la URI incluye `x-llave-server` y `x-llave-account`, y `qr` es un SVG en data-URI listo para mostrar a la app. |
+| `POST` | `/api/enroll` | `{ alias, issuer? }` → `{ accountId, uri, issuer, algorithm, period, digits }`. La semilla se entrega **una sola vez** y se guarda cifrada con AES-256-GCM. |
+| `POST` | `/api/integrations/enroll` | Requiere `x-admin-token`. `{ alias, issuer? }` → `{ accountId, uri, issuer, qr, serverUrl, ... }`. Igual que `/api/enroll`, pero la URI incluye `x-llave-server` y `x-llave-account`, y `qr` es un SVG en data-URI listo para mostrar a la app. |
 | `POST` | `/api/verify` | `{ accountId, code, deviceId }` → `200` con JWT, o `401`, `409` (replay) y `423` (riesgo). |
 | `POST` | `/api/session` | `{ token }` → valida firma Ed25519, `exp` y `scope`. |
 | `PUT` | `/api/backup` | Requiere `x-backup-token` o `x-admin-token`. `{ accountId, deviceId, backup }` guarda el JSON cifrado de Llave como blob opaco. |
@@ -69,7 +69,7 @@ La plataforma que quiera usar Llave como segundo factor debe llamar al endpoint 
 curl -s -X POST http://127.0.0.1:8787/api/integrations/enroll \
   -H 'Content-Type: application/json' \
   -H 'x-admin-token: demo-token' \
-  -d '{"alias":"Banco demo"}'
+  -d '{"alias":"Banco demo","issuer":"Banco de Venezuela"}'
 ```
 
 Respuesta (resumida):
@@ -77,13 +77,14 @@ Respuesta (resumida):
 ```json
 {
   "accountId": "3456cb5e37cf9d01d32f7293",
-  "uri": "otpauth://totp/Llave%20Soberana:Banco%20demo?secret=...&algorithm=SHA256&x-llave-server=http%3A%2F%2F127.0.0.1%3A8787&x-llave-account=3456cb5e37cf9d01d32f7293",
+  "issuer": "Banco de Venezuela",
+  "uri": "otpauth://totp/Banco%20de%20Venezuela:Banco%20demo?secret=...&issuer=Banco%20de%20Venezuela&algorithm=SHA256&x-llave-server=http%3A%2F%2F127.0.0.1%3A8787&x-llave-account=3456cb5e37cf9d01d32f7293",
   "qr": "data:image/svg+xml;base64,...",
   "serverUrl": "http://127.0.0.1:8787"
 }
 ```
 
-La plataforma muestra `qr` en su página de configuración 2FA. El usuario pulsa **“+”** en Llave y escanea: la app guarda el secreto cifrado y toma `serverUrl` y `accountId` de la URI. Después, en cada login, la plataforma envía el código a `/api/verify` con ese `accountId` y consume el JWT (o lo verifica con `/api/public-key`).
+La plataforma muestra `qr` en su página de configuración 2FA. El usuario pulsa **“+”** en Llave y escanea: la app guarda el secreto cifrado, toma `serverUrl` y `accountId` de la URI y aplica el color/icono local según `issuer` (por ejemplo, `Banco de Venezuela`). No hay consulta a Internet ni descarga de logos. Después, en cada login, la plataforma envía el código a `/api/verify` con ese `accountId` y consume el JWT (o lo verifica con `/api/public-key`).
 
 En producción define `PUBLIC_URL=https://auth.tu-dominio.ve` para que el QR no quede apuntando a un `Host` interno.
 
