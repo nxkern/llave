@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Animated,
   FlatList,
   Modal,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Switch,
   Text,
@@ -20,6 +20,7 @@ import GradientButton from '../components/GradientButton';
 import { getBiometricsAvailability } from '../core/biometrics';
 import { chipLabel, offsetButtonLabel } from '../core/a11y';
 import { useTypeScale } from '../hooks/useTypeScale';
+import { useEnterAnimation } from '../hooks/useEnterAnimation';
 import { totp } from '../core/totp';
 import { issuerTheme, mono, radius, shadow, useTheme, type ColorTokens, type ThemeMode } from '../theme';
 import type { Account, Settings } from '../storage/storage';
@@ -61,6 +62,7 @@ export default function AccountsScreen({
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const [now, setNow] = useState(Date.now());
   const [showSettings, setShowSettings] = useState(false);
+  const sheetEnter = useEnterAnimation(showSettings);
   const [pendingDelete, setPendingDelete] = useState<Account | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -371,8 +373,8 @@ export default function AccountsScreen({
               onPress={() => setShowSettings(false)}
               accessibilityLabel="Cerrar ajustes"
             />
-            <ScrollView
-              style={styles.sheet}
+            <Animated.ScrollView
+              style={[styles.sheet, sheetEnter]}
               contentContainerStyle={styles.sheetContent}
               showsVerticalScrollIndicator={false}
               accessibilityLabel="Ajustes"
@@ -589,7 +591,7 @@ export default function AccountsScreen({
                   </Text>
                 </Pressable>
               </View>
-            </ScrollView>
+            </Animated.ScrollView>
           </View>
         </Modal>
 
