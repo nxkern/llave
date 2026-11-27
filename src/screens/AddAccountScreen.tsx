@@ -17,7 +17,7 @@ import { parseOtpauth } from '../core/otpauth';
 import { makeSeed, SEED_BYTES } from '../core/seed';
 import { totp } from '../core/totp';
 import type { HashAlgorithm } from '../core/hmac';
-import { colors, mono, radius } from '../theme';
+import { colors, DEFAULT_ISSUER_THEME, issuerTheme, mono, radius } from '../theme';
 import type { Account } from '../storage/storage';
 
 type Props = {
@@ -41,6 +41,8 @@ export default function AddAccountScreen({ onSave, onCancel, initialInput = '', 
   const period = parsed?.period ?? 30;
   const digits = parsed?.digits ?? 6;
   const effectiveAlgorithm = (parsed?.algorithm as HashAlgorithm) || algorithm;
+  const brand = useMemo(() => issuerTheme(parsed?.issuer, alias), [parsed?.issuer, alias]);
+  const knownIssuer = brand.id !== DEFAULT_ISSUER_THEME.id;
 
   const preview = useMemo(() => {
     if (!secret) return null;
@@ -135,6 +137,16 @@ export default function AddAccountScreen({ onSave, onCancel, initialInput = '', 
               placeholderTextColor={colors.faint}
               autoCapitalize="none"
             />
+            {knownIssuer ? (
+              <View style={styles.detectedRow}>
+                <View style={[styles.detectedAvatar, { backgroundColor: brand.color }]}>
+                  <Ionicons name={brand.icon} size={13} color={colors.onAccent} />
+                </View>
+                <Text style={styles.detectedText}>
+                  Emisor detectado: {brand.label} · color e icono locales
+                </Text>
+              </View>
+            ) : null}
           </View>
 
           <View style={styles.card}>
@@ -282,6 +294,15 @@ const styles = StyleSheet.create({
     marginBottom: 9,
   },
   secureText: { color: colors.accent, fontSize: 9, fontWeight: '800', letterSpacing: 0.4 },
+  detectedRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
+  detectedAvatar: {
+    width: 26,
+    height: 26,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  detectedText: { color: colors.muted, fontSize: 11.5, flexShrink: 1 },
   input: {
     backgroundColor: 'rgba(0,0,0,0.20)',
     borderWidth: 1,
