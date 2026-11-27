@@ -1,8 +1,9 @@
-import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useRef } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import GradientButton from './GradientButton';
 import { radius, useTheme, type ColorTokens } from '../theme';
+import { useFineMotion } from '../hooks/useFineMotion';
 
 type Props = {
   value: string;
@@ -17,6 +18,43 @@ type Props = {
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'delete'];
 
+type PinDotProps = {
+  filled: boolean;
+  style: StyleProp<ViewStyle>;
+  filledStyle: StyleProp<ViewStyle>;
+  reducedMotion: boolean;
+  dot: number;
+};
+
+function PinDot({ filled, style, filledStyle, reducedMotion, dot }: PinDotProps) {
+  const scale = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    if (!filled || reducedMotion || dot === 0) {
+      scale.setValue(1);
+      return;
+    }
+    const pop = Animated.sequence([
+      Animated.timing(scale, {
+        toValue: 1.12,
+        duration: dot / 2,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+      Animated.timing(scale, {
+        toValue: 1,
+        duration: dot / 2,
+        easing: Easing.inOut(Easing.quad),
+        useNativeDriver: true,
+      }),
+    ]);
+    pop.start();
+    return () => pop.stop();
+  }, [filled, reducedMotion, dot, scale]);
+
+  return <Animated.View style={[style, filled && filledStyle, { transform: [{ scale }] }]} />;
+}
+
 export default function PinPad({
   value,
   onChange,
@@ -28,6 +66,7 @@ export default function PinPad({
   submitLabel = 'Continuar',
 }: Props) {
   const { colors } = useTheme();
+  const { reducedMotion, dot } = useFineMotion();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const complete = value.length === maxLength;
 
@@ -35,7 +74,14 @@ export default function PinPad({
     <View style={styles.wrapper}>
       <View style={styles.dots} accessibilityLabel={`${value.length} de ${maxLength} dígitos`}>
         {Array.from({ length: maxLength }).map((_, index) => (
-          <View key={index} style={[styles.dot, index < value.length && styles.dotFilled]} />
+          <PinDot
+            key={index}
+            filled={index < value.length}
+            style={styles.dot}
+            filledStyle={styles.dotFilled}
+            reducedMotion={reducedMotion}
+            dot={dot}
+          />
         ))}
       </View>
 
