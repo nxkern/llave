@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -8,7 +8,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import PinPad from '../components/PinPad';
 import { authenticateBiometrics, getBiometricsAvailability } from '../core/biometrics';
 import { lockDurationForAttempt, verifyPin, type PinRecord } from '../core/auth';
-import { colors, gradients, radius, shadow, type ThemeMode } from '../theme';
+import { radius, shadow, useTheme, type ColorTokens, type ThemeMode } from '../theme';
 import type { Settings } from '../storage/storage';
 
 type Props = {
@@ -27,6 +27,8 @@ export default function UnlockScreen({
   onSuccess,
   onReset,
 }: Props) {
+  const { colors, gradients } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [pin, setPin] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -187,71 +189,72 @@ export default function UnlockScreen({
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flexGrow: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-    paddingBottom: 44,
-  },
-  logo: {
-    width: 82,
-    height: 82,
-    borderRadius: 28,
-    overflow: 'hidden',
-    marginBottom: 22,
-  },
-  logoFill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  title: {
-    color: colors.text,
-    fontSize: 34,
-    fontWeight: '800',
-    letterSpacing: -1,
-  },
-  subtitle: {
-    color: colors.muted,
-    fontSize: 14,
-    textAlign: 'center',
-    marginTop: 8,
-    marginBottom: 22,
-    maxWidth: 320,
-    lineHeight: 21,
-  },
-  lockCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: 'rgba(251,191,36,0.10)',
-    borderWidth: 1,
-    borderColor: 'rgba(251,191,36,0.25)',
-    borderRadius: radius.pill,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    marginBottom: 18,
-  },
-  lockText: { color: colors.warning, fontSize: 12.5, fontWeight: '700' },
-  bioButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 18,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: 'rgba(76,141,255,0.28)',
-    backgroundColor: colors.accentSoft,
-  },
-  bioPressed: { opacity: 0.7 },
-  bioText: { color: colors.accent, fontSize: 12.5, fontWeight: '700' },
-  reset: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 32,
-    padding: 10,
-  },
-  resetText: { color: colors.faint, fontSize: 12.5, textDecorationLine: 'underline' },
-  footer: { color: colors.faint, fontSize: 11.5, marginTop: 18, textAlign: 'center' },
-});
+const makeStyles = (colors: ColorTokens) =>
+  StyleSheet.create({
+    container: {
+      flexGrow: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 24,
+      paddingBottom: 44,
+    },
+    logo: {
+      width: 82,
+      height: 82,
+      borderRadius: 28,
+      overflow: 'hidden',
+      marginBottom: 22,
+    },
+    logoFill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+    title: {
+      color: colors.text,
+      fontSize: 34,
+      fontWeight: '800',
+      letterSpacing: -1,
+    },
+    subtitle: {
+      color: colors.muted,
+      fontSize: 14,
+      textAlign: 'center',
+      marginTop: 8,
+      marginBottom: 22,
+      maxWidth: 320,
+      lineHeight: 21,
+    },
+    lockCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      backgroundColor: 'rgba(251,191,36,0.10)',
+      borderWidth: 1,
+      borderColor: 'rgba(251,191,36,0.25)',
+      borderRadius: radius.pill,
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      marginBottom: 18,
+    },
+    lockText: { color: colors.warning, fontSize: 12.5, fontWeight: '700' },
+    bioButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      marginTop: 18,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      borderRadius: radius.pill,
+      borderWidth: 1,
+      borderColor: 'rgba(76,141,255,0.28)',
+      backgroundColor: colors.accentSoft,
+    },
+    bioPressed: { opacity: 0.7 },
+    bioText: { color: colors.accent, fontSize: 12.5, fontWeight: '700' },
+    reset: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      marginTop: 32,
+      padding: 10,
+    },
+    resetText: { color: colors.faint, fontSize: 12.5, textDecorationLine: 'underline' },
+    footer: { color: colors.faint, fontSize: 11.5, marginTop: 18, textAlign: 'center' },
+  });

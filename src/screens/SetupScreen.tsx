@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Background from '../components/Background';
 import PinPad from '../components/PinPad';
 import { makePinRecord, verifyPin, type PinRecord } from '../core/auth';
-import { colors, gradients, radius, shadow } from '../theme';
+import { radius, shadow, useTheme, type ColorTokens } from '../theme';
 
 type Step = 'current' | 'create' | 'confirm';
 
@@ -36,6 +36,8 @@ const COPY: Record<Step, { title: string; subtitle: string; label: string }> = {
 };
 
 export default function SetupScreen({ pinRecord, onDone, onCancel }: Props) {
+  const { colors, gradients } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [step, setStep] = useState<Step>(pinRecord ? 'current' : 'create');
   const [pin, setPin] = useState('');
   const [firstPin, setFirstPin] = useState('');
@@ -140,71 +142,72 @@ export default function SetupScreen({ pinRecord, onDone, onCancel }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flexGrow: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-    paddingBottom: 40,
-  },
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    borderRadius: radius.pill,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    marginBottom: 22,
-  },
-  badgeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.accent },
-  badgeText: { color: colors.accent, fontSize: 10, fontWeight: '800', letterSpacing: 1.5 },
-  logo: {
-    width: 76,
-    height: 76,
-    borderRadius: 26,
-    overflow: 'hidden',
-    marginBottom: 22,
-  },
-  logoFill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  title: {
-    color: colors.text,
-    fontSize: 32,
-    fontWeight: '800',
-    textAlign: 'center',
-    letterSpacing: -0.7,
-  },
-  subtitle: {
-    color: colors.muted,
-    fontSize: 14,
-    textAlign: 'center',
-    marginTop: 10,
-    marginBottom: 26,
-    maxWidth: 330,
-    lineHeight: 21,
-  },
-  cancel: { marginTop: 18, padding: 10 },
-  cancelText: { color: colors.muted, fontSize: 14 },
-  footerCard: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 9,
-    marginTop: 34,
-    maxWidth: 330,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.medium,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  footer: {
-    flex: 1,
-    color: colors.muted,
-    fontSize: 11.5,
-    lineHeight: 17,
-  },
-});
+const makeStyles = (colors: ColorTokens) =>
+  StyleSheet.create({
+    container: {
+      flexGrow: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 24,
+      paddingBottom: 40,
+    },
+    badge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 7,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      borderRadius: radius.pill,
+      paddingHorizontal: 14,
+      paddingVertical: 7,
+      marginBottom: 22,
+    },
+    badgeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.accent },
+    badgeText: { color: colors.accent, fontSize: 10, fontWeight: '800', letterSpacing: 1.5 },
+    logo: {
+      width: 76,
+      height: 76,
+      borderRadius: 26,
+      overflow: 'hidden',
+      marginBottom: 22,
+    },
+    logoFill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+    title: {
+      color: colors.text,
+      fontSize: 32,
+      fontWeight: '800',
+      textAlign: 'center',
+      letterSpacing: -0.7,
+    },
+    subtitle: {
+      color: colors.muted,
+      fontSize: 14,
+      textAlign: 'center',
+      marginTop: 10,
+      marginBottom: 26,
+      maxWidth: 330,
+      lineHeight: 21,
+    },
+    cancel: { marginTop: 18, padding: 10 },
+    cancelText: { color: colors.muted, fontSize: 14 },
+    footerCard: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: 9,
+      marginTop: 34,
+      maxWidth: 330,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.medium,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+    },
+    footer: {
+      flex: 1,
+      color: colors.muted,
+      fontSize: 11.5,
+      lineHeight: 17,
+    },
+  });

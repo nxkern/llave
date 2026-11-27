@@ -1,15 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useTypeScale } from '../hooks/useTypeScale';
 import {
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  type ViewInstance,
-} from 'react-native';
+  Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ViewInstance, } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as Crypto from 'expo-crypto';
 import { Ionicons } from '@expo/vector-icons';
@@ -20,16 +12,11 @@ import ProgressOverlay from '../components/ProgressOverlay';
 import { verifyPin, type PinRecord } from '../core/auth';
 import { createOperationLock } from '../core/operationLock';
 import {
-  BackupFailure,
-  createBackupAsync,
-  mergeAccounts,
-  readBackupAsync,
-  type BackupService,
-} from '../core/backup';
+  BackupFailure, createBackupAsync, mergeAccounts, readBackupAsync, type BackupService, } from '../core/backup';
 import type { Account, ServiceConfig } from '../storage/storage';
 import { canWriteBackupFiles, pickBackupText, writeAndShareBackup } from '../storage/backupFile';
 import { downloadBackupFromVault, uploadBackupToVault } from '../storage/backupVault';
-import { colors, mono, radius, spacing } from '../theme';
+import { mono, radius, spacing, useTheme, type ColorTokens } from '../theme';
 
 type Props = {
   accounts: Account[];
@@ -66,6 +53,8 @@ export default function BackupScreen({
   onImported,
   onBack,
 }: Props) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [mode, setMode] = useState<Mode>('export');
   const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
@@ -414,74 +403,75 @@ export default function BackupScreen({
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  container: { padding: spacing.lg, paddingBottom: 48, gap: 16 },
-  back: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 10 },
-  backIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: radius.small,
-    backgroundColor: colors.surfaceLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backText: { color: colors.muted, fontSize: 14, fontWeight: '700' },
-  header: { flexDirection: 'row', gap: 14, alignItems: 'center' },
-  headerIcon: {
-    width: 50,
-    height: 50,
-    borderRadius: radius.medium,
-    backgroundColor: colors.accentSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerText: { flex: 1, gap: 4 },
-  title: { color: colors.text, fontSize: 25, fontWeight: '800' },
-  subtitle: { color: colors.muted, fontSize: 13, lineHeight: 19 },
-  modeRow: { flexDirection: 'row', gap: 10 },
-  modeChip: {
-    flex: 1,
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
-    paddingVertical: 12,
-    borderRadius: radius.medium,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  modeChipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
-  modeText: { color: colors.muted, fontSize: 14, fontWeight: '700' },
-  modeTextActive: { color: colors.onAccent },
-  card: {
-    borderRadius: radius.large,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    padding: 16,
-    gap: 10,
-  },
-  cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  cardTitle: { color: colors.text, fontSize: 14, fontWeight: '800' },
-  cardText: { color: colors.muted, fontSize: 12.5, lineHeight: 19 },
-  cardLabel: { color: colors.hintText, fontSize: 11, fontWeight: '800', letterSpacing: 1.2 },
-  hint: { color: colors.hintText, fontSize: 12, lineHeight: 18 },
-  input: {
-    minHeight: 52,
-    borderRadius: radius.medium,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: 'rgba(0,0,0,0.25)',
-    color: colors.text,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 12,
-  },
-  jsonInput: { minHeight: 110, fontFamily: mono, lineHeight: 18 },
-  action: { alignSelf: 'stretch' },
-  messageRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  message: { color: colors.success, fontSize: 13, flexShrink: 1, lineHeight: 19 },
-});
+const makeStyles = (colors: ColorTokens) =>
+  StyleSheet.create({
+    screen: { flex: 1 },
+    container: { padding: spacing.lg, paddingBottom: 48, gap: 16 },
+    back: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 10 },
+    backIcon: {
+      width: 34,
+      height: 34,
+      borderRadius: radius.small,
+      backgroundColor: colors.surfaceLight,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    backText: { color: colors.muted, fontSize: 14, fontWeight: '700' },
+    header: { flexDirection: 'row', gap: 14, alignItems: 'center' },
+    headerIcon: {
+      width: 50,
+      height: 50,
+      borderRadius: radius.medium,
+      backgroundColor: colors.accentSoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    headerText: { flex: 1, gap: 4 },
+    title: { color: colors.text, fontSize: 25, fontWeight: '800' },
+    subtitle: { color: colors.muted, fontSize: 13, lineHeight: 19 },
+    modeRow: { flexDirection: 'row', gap: 10 },
+    modeChip: {
+      flex: 1,
+      minHeight: 44,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 7,
+      paddingVertical: 12,
+      borderRadius: radius.medium,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+    },
+    modeChipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
+    modeText: { color: colors.muted, fontSize: 14, fontWeight: '700' },
+    modeTextActive: { color: colors.onAccent },
+    card: {
+      borderRadius: radius.large,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      padding: 16,
+      gap: 10,
+    },
+    cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    cardTitle: { color: colors.text, fontSize: 14, fontWeight: '800' },
+    cardText: { color: colors.muted, fontSize: 12.5, lineHeight: 19 },
+    cardLabel: { color: colors.hintText, fontSize: 11, fontWeight: '800', letterSpacing: 1.2 },
+    hint: { color: colors.hintText, fontSize: 12, lineHeight: 18 },
+    input: {
+      minHeight: 52,
+      borderRadius: radius.medium,
+      borderWidth: 1,
+      borderColor: colors.borderStrong,
+      backgroundColor: 'rgba(0,0,0,0.25)',
+      color: colors.text,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      fontSize: 12,
+    },
+    jsonInput: { minHeight: 110, fontFamily: mono, lineHeight: 18 },
+    action: { alignSelf: 'stretch' },
+    messageRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+    message: { color: colors.success, fontSize: 13, flexShrink: 1, lineHeight: 19 },
+  });

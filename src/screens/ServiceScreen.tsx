@@ -1,12 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+  Pressable, ScrollView, StyleSheet, Text, TextInput, View, } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -16,7 +10,7 @@ import { base32Encode } from '../core/base32';
 import { utf8Encode } from '../core/bytes';
 import { parseOtpauth } from '../core/otpauth';
 import { totp } from '../core/totp';
-import { colors, gradients, mono, radius, shadow } from '../theme';
+import { mono, radius, shadow, useTheme, type ColorTokens } from '../theme';
 import type { Account, ServiceConfig } from '../storage/storage';
 
 type Props = {
@@ -38,6 +32,8 @@ export default function ServiceScreen({
   onDrift,
   onBack,
 }: Props) {
+  const { colors, gradients } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [url, setUrl] = useState(config.url);
   const [alias, setAlias] = useState('');
   const [backupToken, setBackupToken] = useState(config.backupToken ?? '');
@@ -411,116 +407,117 @@ export default function ServiceScreen({
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 48 },
-  back: { flexDirection: 'row', alignItems: 'center', gap: 9, alignSelf: 'flex-start', paddingVertical: 6 },
-  backIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backText: { color: colors.muted, fontSize: 14 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 18, marginBottom: 20 },
-  headerIcon: { width: 54, height: 54, borderRadius: 19, overflow: 'hidden' },
-  headerIconFill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  headerText: { flex: 1 },
-  title: { color: colors.text, fontSize: 25, fontWeight: '800', letterSpacing: -0.6 },
-  subtitle: { color: colors.muted, fontSize: 12.5, lineHeight: 18, marginTop: 4 },
-  diagCard: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.large,
-    padding: 15,
-    marginBottom: 14,
-  },
-  diagHeader: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 10 },
-  diagTitle: { color: colors.accent, fontSize: 11, fontWeight: '800', letterSpacing: 0.6 },
-  diagRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
-  diagAlgo: { color: colors.muted, fontSize: 11, fontWeight: '700', width: 52 },
-  diagCode: { color: colors.text, fontSize: 12.5, fontFamily: mono, flex: 1 },
-  diagStatus: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
-  card: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.xl,
-    padding: 16,
-    marginBottom: 14,
-  },
-  cardLabel: {
-    color: colors.faint,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.6,
-    marginBottom: 9,
-  },
-  input: {
-    backgroundColor: 'rgba(0,0,0,0.20)',
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.medium,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    color: colors.text,
-    fontSize: 14,
-    marginBottom: 10,
-  },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 13 },
-  stepBadge: {
-    width: 24,
-    height: 24,
-    borderRadius: 8,
-    backgroundColor: colors.accentSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepText: { color: colors.accent, fontSize: 12, fontWeight: '800' },
-  sectionTitle: { color: colors.text, fontSize: 16, fontWeight: '800', letterSpacing: -0.2 },
-  smallButton: { height: 46, marginTop: 2 },
-  actionButton: { marginTop: 4 },
-  field: {
-    backgroundColor: 'rgba(0,0,0,0.18)',
-    borderRadius: radius.medium,
-    paddingHorizontal: 13,
-    paddingVertical: 10,
-    marginBottom: 9,
-  },
-  fieldLabel: { color: colors.faint, fontSize: 9.5, fontWeight: '700', letterSpacing: 0.6 },
-  fieldValue: { color: colors.text, fontSize: 12.5, fontFamily: mono, marginTop: 3 },
-  result: {
-    backgroundColor: 'rgba(139,124,255,0.07)',
-    borderWidth: 1,
-    borderColor: 'rgba(139,124,255,0.20)',
-    borderRadius: radius.large,
-    padding: 15,
-    marginBottom: 14,
-  },
-  resultHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
-  resultTitle: { color: colors.violet, fontSize: 11, fontWeight: '800', letterSpacing: 0.6 },
-  resultText: { color: colors.muted, fontSize: 10.5, fontFamily: mono, lineHeight: 16 },
-  message: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-    backgroundColor: colors.accentSoft,
-    borderRadius: radius.medium,
-    padding: 12,
-    marginBottom: 14,
-  },
-  messageError: { backgroundColor: colors.dangerSoft },
-  messageText: { flex: 1, color: colors.accent, fontSize: 12, lineHeight: 18 },
-  messageTextError: { color: colors.danger },
-  notice: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-    paddingHorizontal: 4,
-  },
-  noticeText: { flex: 1, color: colors.faint, fontSize: 11, lineHeight: 17 },
-});
+const makeStyles = (colors: ColorTokens) =>
+  StyleSheet.create({
+    container: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 48 },
+    back: { flexDirection: 'row', alignItems: 'center', gap: 9, alignSelf: 'flex-start', paddingVertical: 6 },
+    backIcon: {
+      width: 36,
+      height: 36,
+      borderRadius: 12,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    backText: { color: colors.muted, fontSize: 14 },
+    header: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 18, marginBottom: 20 },
+    headerIcon: { width: 54, height: 54, borderRadius: 19, overflow: 'hidden' },
+    headerIconFill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+    headerText: { flex: 1 },
+    title: { color: colors.text, fontSize: 25, fontWeight: '800', letterSpacing: -0.6 },
+    subtitle: { color: colors.muted, fontSize: 12.5, lineHeight: 18, marginTop: 4 },
+    diagCard: {
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.large,
+      padding: 15,
+      marginBottom: 14,
+    },
+    diagHeader: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 10 },
+    diagTitle: { color: colors.accent, fontSize: 11, fontWeight: '800', letterSpacing: 0.6 },
+    diagRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
+    diagAlgo: { color: colors.muted, fontSize: 11, fontWeight: '700', width: 52 },
+    diagCode: { color: colors.text, fontSize: 12.5, fontFamily: mono, flex: 1 },
+    diagStatus: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
+    card: {
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.xl,
+      padding: 16,
+      marginBottom: 14,
+    },
+    cardLabel: {
+      color: colors.faint,
+      fontSize: 10,
+      fontWeight: '800',
+      letterSpacing: 1.6,
+      marginBottom: 9,
+    },
+    input: {
+      backgroundColor: 'rgba(0,0,0,0.20)',
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.medium,
+      paddingHorizontal: 14,
+      paddingVertical: 13,
+      color: colors.text,
+      fontSize: 14,
+      marginBottom: 10,
+    },
+    sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 13 },
+    stepBadge: {
+      width: 24,
+      height: 24,
+      borderRadius: 8,
+      backgroundColor: colors.accentSoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    stepText: { color: colors.accent, fontSize: 12, fontWeight: '800' },
+    sectionTitle: { color: colors.text, fontSize: 16, fontWeight: '800', letterSpacing: -0.2 },
+    smallButton: { height: 46, marginTop: 2 },
+    actionButton: { marginTop: 4 },
+    field: {
+      backgroundColor: 'rgba(0,0,0,0.18)',
+      borderRadius: radius.medium,
+      paddingHorizontal: 13,
+      paddingVertical: 10,
+      marginBottom: 9,
+    },
+    fieldLabel: { color: colors.faint, fontSize: 9.5, fontWeight: '700', letterSpacing: 0.6 },
+    fieldValue: { color: colors.text, fontSize: 12.5, fontFamily: mono, marginTop: 3 },
+    result: {
+      backgroundColor: 'rgba(139,124,255,0.07)',
+      borderWidth: 1,
+      borderColor: 'rgba(139,124,255,0.20)',
+      borderRadius: radius.large,
+      padding: 15,
+      marginBottom: 14,
+    },
+    resultHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
+    resultTitle: { color: colors.violet, fontSize: 11, fontWeight: '800', letterSpacing: 0.6 },
+    resultText: { color: colors.muted, fontSize: 10.5, fontFamily: mono, lineHeight: 16 },
+    message: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: 8,
+      backgroundColor: colors.accentSoft,
+      borderRadius: radius.medium,
+      padding: 12,
+      marginBottom: 14,
+    },
+    messageError: { backgroundColor: colors.dangerSoft },
+    messageText: { flex: 1, color: colors.accent, fontSize: 12, lineHeight: 18 },
+    messageTextError: { color: colors.danger },
+    notice: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: 8,
+      paddingHorizontal: 4,
+    },
+    noticeText: { flex: 1, color: colors.faint, fontSize: 11, lineHeight: 17 },
+  });
