@@ -56,9 +56,24 @@ La app genera códigos **offline**, y opcionalmente los valida contra el servido
 - **Base de datos y contenedores:** ninguno. El estado cifrado y la auditoría se guardan en archivos locales bajo `server/.data`, y las claves en `server/.keys` con permisos `0600` y excluidas de Git. No se usa Docker ni servicio de base de datos externo.
 - **Dependencias externas:** bibliotecas abiertas que viajan dentro de la app (`@noble/hashes`, `@noble/ciphers` y módulos `expo-*`). No hay API externa: ni para generar códigos, cifrar, reconocer emisores ni guardar respaldos.
 
-## Ejecutar
+## Instalación y despliegue
 
-### 1. Servidor (validación, JWT, auditoría)
+1. **Clonar el repositorio:**
+   ```bash
+   git clone https://gitlab.nube.gob.ve/nxkern/apolo-mobilke.git
+   cd apolo-mobilke
+   ```
+
+2. **Instalar dependencias:**
+   ```bash
+   npm install
+   ```
+
+3. **Configurar variables de entorno (opcionales):** se leen del entorno del sistema, sin archivos `.env` versionados. Las principales son `HOST` y `PORT` (por defecto `0.0.0.0:8787`), `KEYS_DIR` y `DATA_DIR` (por defecto `server/.keys` y `server/.data`), y `ADMIN_TOKEN` / `BACKUP_TOKEN` para auditoría y bóveda. Genera tus propios tokens, nunca los subas al repo y consulta el detalle en [`server/README.md`](server/README.md).
+
+4. **Ejecutar la aplicación:** `npm run server` para el servicio propio y `npx expo start -c` para la app móvil (o `npm run web` para probar en navegador). El detalle está en las secciones siguientes.
+
+### Servidor (validación, JWT, auditoría)
 
 ```bash
 npm install
@@ -70,7 +85,7 @@ BACKUP_TOKEN=cambia-este-secreto npm run server
 
 Ver detalle de API, variables de entorno y despliegue en [`server/README.md`](server/README.md).
 
-### 2. App móvil
+### App móvil
 
 ```bash
 npx expo start -c
