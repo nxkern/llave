@@ -6,11 +6,11 @@
 
 ## Participantes
 
-- Russmann Libre
-- Adrialbert Gonzalez
-- Francisco Mendoza
-- Dylan Marcano
-- Oliver Lanten
+- Russmann Libre (Developer)
+- Adrialbert Gonzalez (Developer / Graphic designer / QA)
+- Francisco Mendoza (Product designer)
+- Dylan Marcano (Dev lead / Developer / DevOps)
+- Oliver Lanten (Product designer)
 
 ## Descripción
 
