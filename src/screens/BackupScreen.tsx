@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTypeScale } from '../hooks/useTypeScale';
 import {
   Platform,
@@ -8,6 +8,7 @@ import {
   Text,
   TextInput,
   View,
+  type ViewInstance,
 } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as Crypto from 'expo-crypto';
@@ -39,6 +40,9 @@ type Props = {
 };
 
 type Mode = 'export' | 'import';
+
+/** Deja que React pinte el overlay antes de arrancar el trabajo pesado. */
+const yieldToUi = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 function describeBackupError(error: unknown): string {
   if (error instanceof BackupFailure) {
@@ -72,11 +76,14 @@ export default function BackupScreen({
   const [exportedText, setExportedText] = useState('');
   const [importText, setImportText] = useState('');
   const { t } = useTypeScale();
-  // setBusy no es sincrónico: el cerrojo evita dos exportaciones por doble tap.
+  // setBusy no es sincrónico: el cerrojo evita dos exportaciones por doble tap
+  // y el ref bloquea los toques antes de que React llegue a renderizar.
   const lock = useMemo(createOperationLock, []);
+  const shieldRef = useRef<ViewInstance | null>(null);
 
   const beginOperation = (label: string): boolean => {
     if (!lock.begin()) return false;
+    shieldRef.current?.setNativeProps({ pointerEvents: 'none' });
     setBusy(true);
     setProgress(0);
     setProgressLabel(label);
@@ -87,6 +94,7 @@ export default function BackupScreen({
 
   const endOperation = () => {
     lock.end();
+    shieldRef.current?.setNativeProps({ pointerEvents: 'auto' });
     setBusy(false);
     setProgress(0);
     setProgressLabel('');
@@ -115,6 +123,7 @@ export default function BackupScreen({
 
   const handleExport = async () => {
     if (!beginOperation('Generando respaldo cifrado')) return;
+    await yieldToUi();
     try {
       if (!verifyPin(pin, pinRecord)) {
         setError('PIN incorrecto. El respaldo se cifraría con un PIN que no puedes recordar.');
@@ -165,6 +174,7 @@ export default function BackupScreen({
 
   const handleImport = async () => {
     if (!beginOperation('Abriendo respaldo cifrado')) return;
+    await yieldToUi();
     try {
       const parsed: unknown = JSON.parse(importText.trim());
       const opened = await readBackupAsync(
@@ -192,6 +202,7 @@ export default function BackupScreen({
   const handleVaultUpload = async () => {
     if (!serviceConfig || !exportedText) return;
     if (!beginOperation('Subiendo a la bóveda soberana')) return;
+    await yieldToUi();
     try {
       const stored = await uploadBackupToVault(serviceConfig, exportedText);
       setMessage(
@@ -207,6 +218,7 @@ export default function BackupScreen({
   const handleVaultDownload = async () => {
     if (!serviceConfig) return;
     if (!beginOperation('Bajando de la bóveda soberana')) return;
+    await yieldToUi();
     try {
       const stored = await downloadBackupFromVault(serviceConfig);
       setImportText(stored.backup);
@@ -224,7 +236,8 @@ export default function BackupScreen({
 
   return (
     <Background>
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <View ref={shieldRef} style={styles.screen} pointerEvents={busy ? 'none' : 'auto'}>
+        <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <Pressable onPress={goBack} style={styles.back} accessibilityRole="button" disabled={busy}>
           <View style={styles.backIcon}>
             <Ionicons name="arrow-back" size={18} color={colors.text} />
@@ -388,7 +401,8 @@ export default function BackupScreen({
             ) : null}
           </View>
         ) : null}
-      </ScrollView>
+        </ScrollView>
+      </View>
 
       <ProgressOverlay
         visible={busy}
@@ -401,6 +415,7 @@ export default function BackupScreen({
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
   container: { padding: spacing.lg, paddingBottom: 48, gap: 16 },
   back: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 10 },
   backIcon: {
