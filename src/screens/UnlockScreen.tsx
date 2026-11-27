@@ -120,7 +120,7 @@ export default function UnlockScreen({
             end={{ x: 1, y: 1 }}
             style={styles.logoFill}
           >
-            <Ionicons name="finger-print" size={34} color={colors.onAccent} />
+            <Ionicons name="key" size={34} color={colors.onAccent} />
           </LinearGradient>
         </View>
 
