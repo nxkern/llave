@@ -338,7 +338,7 @@ const styles = StyleSheet.create({
   preview: {
     backgroundColor: colors.accentSoft,
     borderWidth: 1,
-    borderColor: 'rgba(45,212,191,0.30)',
+    borderColor: 'rgba(76,141,255,0.30)',
     borderRadius: radius.xl,
     padding: 18,
     alignItems: 'center',
@@ -369,7 +369,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: radius.pill,
-    backgroundColor: 'rgba(129,140,248,0.16)',
+    backgroundColor: 'rgba(139,124,255,0.16)',
   },
   algoText: { color: colors.violet, fontSize: 9, fontWeight: '800', letterSpacing: 0.5 },
   errorRow: {

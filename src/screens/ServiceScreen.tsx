@@ -16,7 +16,7 @@ import { base32Encode } from '../core/base32';
 import { utf8Encode } from '../core/bytes';
 import { parseOtpauth } from '../core/otpauth';
 import { totp } from '../core/totp';
-import { colors, mono, radius, shadow } from '../theme';
+import { colors, gradients, mono, radius, shadow } from '../theme';
 import type { Account, ServiceConfig } from '../storage/storage';
 
 type Props = {
@@ -219,7 +219,7 @@ export default function ServiceScreen({
         <View style={styles.header}>
           <View style={[styles.headerIcon, shadow.glow]}>
             <LinearGradient
-              colors={['#3BE8CF', '#6366F1']}
+              colors={gradients.brand}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={styles.headerIconFill}
@@ -451,9 +451,9 @@ const styles = StyleSheet.create({
   fieldLabel: { color: colors.faint, fontSize: 9.5, fontWeight: '700', letterSpacing: 0.6 },
   fieldValue: { color: colors.text, fontSize: 12.5, fontFamily: mono, marginTop: 3 },
   result: {
-    backgroundColor: 'rgba(129,140,248,0.07)',
+    backgroundColor: 'rgba(139,124,255,0.07)',
     borderWidth: 1,
-    borderColor: 'rgba(129,140,248,0.20)',
+    borderColor: 'rgba(139,124,255,0.20)',
     borderRadius: radius.large,
     padding: 15,
     marginBottom: 14,

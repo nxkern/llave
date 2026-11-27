@@ -15,7 +15,7 @@ import Background from '../components/Background';
 import ConfirmDialog from '../components/ConfirmDialog';
 import GradientButton from '../components/GradientButton';
 import { totp } from '../core/totp';
-import { colors, mono, radius, shadow } from '../theme';
+import { colors, gradients, mono, radius, shadow } from '../theme';
 import type { Account, Settings } from '../storage/storage';
 
 type Props = {
@@ -30,7 +30,7 @@ type Props = {
   onReset: () => void;
 };
 
-const AVATARS = ['#2DD4BF', '#818CF8', '#F472B6', '#FBBF24'];
+const AVATARS = [colors.accent, colors.violet, '#F472B6', colors.warning];
 
 function formatCode(code: string): string {
   return code.length === 6 ? `${code.slice(0, 3)} ${code.slice(3)}` : code;
@@ -220,7 +220,7 @@ export default function AccountsScreen({
 
                 <View style={styles.track}>
                   <LinearGradient
-                    colors={['#2DD4BF', '#818CF8']}
+                    colors={gradients.brand}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 0 }}
                     style={[

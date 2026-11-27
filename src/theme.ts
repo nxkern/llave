@@ -1,27 +1,35 @@
 import { Platform } from 'react-native';
 
 export const colors = {
-  background: '#060A13',
-  backgroundAlt: '#0B1224',
+  background: '#070B18',
+  backgroundAlt: '#0D1430',
   surface: 'rgba(255,255,255,0.045)',
-  surfaceSolid: '#101827',
+  surfaceSolid: '#121B36',
   surfaceLight: 'rgba(255,255,255,0.08)',
-  surfaceElevated: '#141E33',
+  surfaceElevated: '#162043',
   border: 'rgba(255,255,255,0.08)',
   borderStrong: 'rgba(255,255,255,0.16)',
-  text: '#F4F7FF',
-  muted: '#8B97B8',
-  faint: '#5D6A8A',
-  accent: '#2DD4BF',
-  accentSoft: 'rgba(45,212,191,0.14)',
-  accentDark: '#0F766E',
-  violet: '#818CF8',
-  violetSoft: 'rgba(129,140,248,0.14)',
+  text: '#F5F8FF',
+  muted: '#9AA8CE',
+  faint: '#6B7BA6',
+  accent: '#4C8DFF',
+  accentSoft: 'rgba(76,141,255,0.14)',
+  accentDark: '#1E4FA8',
+  violet: '#8B7CFF',
+  violetSoft: 'rgba(139,124,255,0.14)',
   danger: '#FB7185',
   dangerSoft: 'rgba(251,113,133,0.14)',
   warning: '#FBBF24',
-  success: '#34D399',
-  onAccent: '#04110F',
+  success: '#38BDF8',
+  successSoft: 'rgba(56,189,248,0.14)',
+  onAccent: '#FFFFFF',
+};
+
+/** Degradados compartidos: evita que cada pantalla repita los colores anteriores. */
+export const gradients = {
+  brand: [colors.accent, colors.violet] as const,
+  primary: [colors.accent, colors.accentDark] as const,
+  background: ['#101A34', '#0A1020', colors.background] as const,
 };
 
 export const radius = {

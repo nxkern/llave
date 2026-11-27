@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Background from '../components/Background';
 import PinPad from '../components/PinPad';
 import { makePinRecord, verifyPin, type PinRecord } from '../core/auth';
-import { colors, radius, shadow } from '../theme';
+import { colors, gradients, radius, shadow } from '../theme';
 
 type Step = 'current' | 'create' | 'confirm';
 
@@ -97,7 +97,7 @@ export default function SetupScreen({ pinRecord, onDone, onCancel }: Props) {
 
         <View style={[styles.logo, shadow.glow]}>
           <LinearGradient
-            colors={['#3BE8CF', '#6366F1']}
+            colors={gradients.brand}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.logoFill}

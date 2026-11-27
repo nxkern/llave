@@ -6,7 +6,7 @@ import Background from '../components/Background';
 import ConfirmDialog from '../components/ConfirmDialog';
 import PinPad from '../components/PinPad';
 import { lockDurationForAttempt, verifyPin, type PinRecord } from '../core/auth';
-import { colors, radius, shadow } from '../theme';
+import { colors, gradients, radius, shadow } from '../theme';
 import type { Settings } from '../storage/storage';
 
 type Props = {
@@ -78,7 +78,7 @@ export default function UnlockScreen({
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <View style={[styles.logo, shadow.glow]}>
           <LinearGradient
-            colors={['#3BE8CF', '#6366F1']}
+            colors={gradients.brand}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.logoFill}

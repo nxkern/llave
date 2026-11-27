@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, shadow } from '../theme';
+import { colors, gradients, radius, shadow } from '../theme';
 
 type Props = {
   label: string;
@@ -33,7 +33,7 @@ export default function GradientButton({
 }: Props) {
   const inactive = disabled || loading;
   const foreground =
-    variant === 'primary' ? colors.onAccent : variant === 'danger' ? '#FFFFFF' : colors.accent;
+    variant === 'primary' ? colors.onAccent : variant === 'danger' ? colors.onAccent : colors.accent;
 
   const content = (
     <View style={styles.content}>
@@ -66,7 +66,7 @@ export default function GradientButton({
     >
       {variant === 'primary' ? (
         <LinearGradient
-          colors={['#3BE8CF', '#14B8A6']}
+          colors={gradients.primary}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.fill}
