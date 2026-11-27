@@ -166,13 +166,16 @@ export function rememberDevice(id: string, deviceHash: string) {
   persist();
 }
 
-/** La clave de la bóveda es un HMAC: ni el id de cuenta ni el de dispositivo quedan en claro. */
-export function backupKey(accountId: string, deviceId: string): string {
-  return anonymize(`${accountId}:${deviceId}`);
+/**
+ * La clave de la bóveda es un HMAC del accountId. El deviceId cambia al reinstalar,
+ * así que no puede ser parte de la clave si queremos recuperar el respaldo.
+ */
+export function backupKey(accountId: string): string {
+  return anonymize(accountId);
 }
 
-export function putBackup(accountId: string, deviceId: string, blob: string): StoredBackup {
-  const key = backupKey(accountId, deviceId);
+export function putBackup(accountId: string, blob: string): StoredBackup {
+  const key = backupKey(accountId);
   const stored: StoredBackup = { key, blob, createdAt: Date.now(), size: blob.length };
   state.backups[key] = stored;
   const ordered = Object.keys(state.backups).sort(
@@ -183,8 +186,8 @@ export function putBackup(accountId: string, deviceId: string, blob: string): St
   return stored;
 }
 
-export function getBackup(accountId: string, deviceId: string): StoredBackup | undefined {
-  return state.backups[backupKey(accountId, deviceId)];
+export function getBackup(accountId: string): StoredBackup | undefined {
+  return state.backups[backupKey(accountId)];
 }
 
 export function audit(event: Omit<AuditEvent, 'at'>) {

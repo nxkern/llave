@@ -257,10 +257,10 @@ export function createServer() {
             return;
           }
 
-          const stored = putBackup(ids.accountId, ids.deviceId, blob);
+          const stored = putBackup(ids.accountId, blob);
           audit({
             event: 'backup_upload',
-            accountHash: backupKey(ids.accountId, ids.deviceId),
+            accountHash: backupKey(ids.accountId),
             sourceHash: anonymize(clientIp(req)),
             outcome: 'created',
           });
@@ -285,10 +285,10 @@ export function createServer() {
             send(res, 400, { error: 'invalid_backup' });
             return;
           }
-          const stored = getBackup(ids.accountId, ids.deviceId);
+          const stored = getBackup(ids.accountId);
           audit({
             event: 'backup_download',
-            accountHash: backupKey(ids.accountId, ids.deviceId),
+            accountHash: backupKey(ids.accountId),
             sourceHash: anonymize(clientIp(req)),
             outcome: stored ? 'valid' : 'missing',
           });
