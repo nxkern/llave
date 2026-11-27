@@ -126,14 +126,28 @@ export default function AccountsScreen({
           <Text style={styles.title}>Mis códigos</Text>
           <Text style={styles.subtitle}>Se generan en tu dispositivo, sin internet.</Text>
         </View>
-        <Pressable
-          onPress={() => setShowSettings(true)}
-          style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
-          accessibilityRole="button"
-          accessibilityLabel="Ajustes"
-        >
-          <Ionicons name="settings-outline" size={21} color={colors.text} />
-        </Pressable>
+        <View style={styles.headerActions}>
+          <Pressable
+            onPress={() => onSettingsChange({ ...settings, hideCodes: !settings.hideCodes })}
+            style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel={settings.hideCodes ? 'Mostrar códigos' : 'Ocultar códigos'}
+          >
+            <Ionicons
+              name={settings.hideCodes ? 'eye-off-outline' : 'eye-outline'}
+              size={21}
+              color={settings.hideCodes ? colors.accent : colors.text}
+            />
+          </Pressable>
+          <Pressable
+            onPress={() => setShowSettings(true)}
+            style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel="Ajustes"
+          >
+            <Ionicons name="settings-outline" size={21} color={colors.text} />
+          </Pressable>
+        </View>
       </View>
 
       <View style={styles.securityPill}>
@@ -233,7 +247,13 @@ export default function AccountsScreen({
                   accessibilityRole="button"
                   accessibilityLabel="Copiar código"
                 >
-                  <Text style={styles.code}>{result ? formatCode(result.code) : '------'}</Text>
+                  <Text style={styles.code}>
+                    {result
+                      ? settings.hideCodes
+                        ? '•'.repeat(item.digits)
+                        : formatCode(result.code)
+                      : '------'}
+                  </Text>
                   <View style={styles.copyRow}>
                     <Ionicons
                       name={copied ? 'checkmark-circle' : 'copy-outline'}
@@ -335,6 +355,29 @@ export default function AccountsScreen({
                   <Pressable onPress={() => changeOffset(5)} style={styles.offsetButton}>
                     <Ionicons name="add" size={18} color={colors.text} />
                   </Pressable>
+                </View>
+              </View>
+
+              <View style={[styles.settingCard, styles.settingCardGap]}>
+                <View style={styles.bioRow}>
+                  <View style={styles.bioInfo}>
+                    <View style={styles.settingTitleRow}>
+                      <Ionicons name="eye-off-outline" size={15} color={colors.accent} />
+                      <Text style={styles.settingLabel}>Ocultar códigos</Text>
+                    </View>
+                    <Text style={styles.settingHelp}>
+                      Oculta visualmente los códigos para evitar miradas laterales. Siguen generándose
+                      y puedes copiarlos aunque no se vean.
+                    </Text>
+                  </View>
+                  <Switch
+                    value={settings.hideCodes}
+                    onValueChange={(value) => onSettingsChange({ ...settings, hideCodes: value })}
+                    trackColor={{ false: colors.surfaceLight, true: 'rgba(76,141,255,0.45)' }}
+                    thumbColor={settings.hideCodes ? colors.accent : colors.faint}
+                    ios_backgroundColor={colors.surfaceLight}
+                    accessibilityLabel="Ocultar códigos en pantalla"
+                  />
                 </View>
               </View>
 
@@ -474,6 +517,7 @@ const styles = StyleSheet.create({
   header: { marginBottom: 16 },
   headerTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   headerText: { flex: 1, paddingRight: 12 },
+  headerActions: { flexDirection: 'row', gap: 8 },
   eyebrow: {
     color: colors.accent,
     fontSize: 10,
