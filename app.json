@@ -24,7 +24,8 @@
           "barcodeScannerEnabled": true,
           "recordAudioAndroid": false
         }
-      ]
+      ],
+      "expo-sharing"
     ]
   }
 }
