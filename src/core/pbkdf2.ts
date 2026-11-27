@@ -72,7 +72,7 @@ export async function pbkdf2Sha1Async(
       u = mac(u);
       for (let j = 0; j < u.length; j++) t[j] ^= u[j];
       completed++;
-      if (completed % safeChunk === 0) {
+      if (completed % safeChunk === 0 && completed < total) {
         onProgress?.(completed, total);
         await yieldFn();
       }
