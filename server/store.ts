@@ -26,17 +26,26 @@ export type AuditEvent = {
   risk?: number;
 };
 
+/** Respaldo opaco: el servidor nunca tiene la clave (el PIN solo está en el archivo cifrado). */
+export type StoredBackup = {
+  key: string;
+  blob: string;
+  createdAt: number;
+  size: number;
+};
+
 type Persisted = {
   accounts: Record<string, StoredAccount>;
   failures: Record<string, Failure[]>;
   usedSteps: Record<string, number>;
   devices: Record<string, string[]>;
+  backups: Record<string, StoredBackup>;
 };
 
 const storeFile = () => path.join(config.dataDir, 'store.json');
 const auditFile = () => path.join(config.dataDir, 'audit.log');
 
-let state: Persisted = { accounts: {}, failures: {}, usedSteps: {}, devices: {} };
+let state: Persisted = { accounts: {}, failures: {}, usedSteps: {}, devices: {}, backups: {} };
 let master: Uint8Array = new Uint8Array();
 
 export function initStore(masterKey: Uint8Array) {
@@ -51,10 +60,11 @@ export function initStore(masterKey: Uint8Array) {
         failures: candidate.failures ?? {},
         usedSteps: candidate.usedSteps ?? {},
         devices: candidate.devices ?? {},
+        backups: candidate.backups ?? {},
       };
     }
   } catch {
-    state = { accounts: {}, failures: {}, usedSteps: {}, devices: {} };
+    state = { accounts: {}, failures: {}, usedSteps: {}, devices: {}, backups: {} };
   }
 }
 
@@ -154,6 +164,27 @@ export function rememberDevice(id: string, deviceHash: string) {
   if (!list.includes(deviceHash)) list.push(deviceHash);
   state.devices[id] = list.slice(-20);
   persist();
+}
+
+/** La clave de la bóveda es un HMAC: ni el id de cuenta ni el de dispositivo quedan en claro. */
+export function backupKey(accountId: string, deviceId: string): string {
+  return anonymize(`${accountId}:${deviceId}`);
+}
+
+export function putBackup(accountId: string, deviceId: string, blob: string): StoredBackup {
+  const key = backupKey(accountId, deviceId);
+  const stored: StoredBackup = { key, blob, createdAt: Date.now(), size: blob.length };
+  state.backups[key] = stored;
+  const ordered = Object.keys(state.backups).sort(
+    (a, b) => state.backups[b].createdAt - state.backups[a].createdAt,
+  );
+  for (const old of ordered.slice(50)) delete state.backups[old];
+  persist();
+  return stored;
+}
+
+export function getBackup(accountId: string, deviceId: string): StoredBackup | undefined {
+  return state.backups[backupKey(accountId, deviceId)];
 }
 
 export function audit(event: Omit<AuditEvent, 'at'>) {

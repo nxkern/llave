@@ -9,14 +9,17 @@ import {
   addFailure,
   anonymize,
   audit,
+  backupKey,
   clearFailures,
   createAccount,
   getAccount,
+  getBackup,
   getFailures,
   initStore,
   isKnownDevice,
   isStepUsed,
   markStepUsed,
+  putBackup,
   readSeed,
   recentAudit,
   rememberDevice,
@@ -42,8 +45,8 @@ function securityHeaders(res: ServerResponse) {
   res.setHeader('Content-Security-Policy', "default-src 'none'");
   res.setHeader('Permissions-Policy', 'geolocation=(), camera=(), microphone=()');
   res.setHeader('Access-Control-Allow-Origin', config.allowedOrigin);
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-admin-token');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-admin-token, x-backup-token');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, OPTIONS');
 }
 
 function send(res: ServerResponse, status: number, body: Json) {
@@ -57,13 +60,13 @@ function clientIp(req: IncomingMessage): string {
   return (req.socket.remoteAddress ?? 'unknown').replace(/^::ffff:/, '');
 }
 
-function readBody(req: IncomingMessage): Promise<Json> {
+function readBody(req: IncomingMessage, maxBytes = config.maxBodyBytes): Promise<Json> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let size = 0;
     req.on('data', (chunk: Buffer) => {
       size += chunk.length;
-      if (size > config.maxBodyBytes) {
+      if (size > maxBytes) {
         reject(new Error('body_too_large'));
         req.destroy();
         return;
@@ -97,6 +100,22 @@ function limited(key: string, max: number): boolean {
 
 function isAdmin(req: IncomingMessage): boolean {
   return Boolean(config.adminToken && req.headers['x-admin-token'] === config.adminToken);
+}
+
+/** La bóveda usa su propio token para no mezclar permisos de integración y respaldo. */
+function isBackupAuthorized(req: IncomingMessage): boolean {
+  return Boolean(
+    (config.backupToken && req.headers['x-backup-token'] === config.backupToken) ||
+      isAdmin(req),
+  );
+}
+
+function backupIdentifiers(accountId: unknown, deviceId: unknown): { accountId: string; deviceId: string } | null {
+  const account = text(accountId, 24);
+  const device = text(deviceId, 64);
+  if (!account || !/^[a-f0-9]{24}$/.test(account)) return null;
+  if (!device || !/^[a-f0-9]{16,64}$/.test(device)) return null;
+  return { accountId: account, deviceId: device };
 }
 
 function tooMany(res: ServerResponse) {
@@ -197,6 +216,87 @@ export function createServer() {
             outcome: 'created',
           });
           send(res, 201, { ...account, uri, qr, serverUrl: publicUrl });
+          return;
+        }
+
+        // Bóveda soberana: el servidor guarda el archivo cifrado tal cual. Nunca recibe el PIN
+        // ni puede descifrar las semillas; el token solo controla el acceso al depósito.
+        if (path === '/api/backup' && (req.method === 'PUT' || req.method === 'POST')) {
+          if (!isBackupAuthorized(req)) {
+            send(res, 401, { error: 'unauthorized' });
+            return;
+          }
+          if (
+            !limited('global', config.rate.globalMax) ||
+            !limited(`ip:${anonymize(clientIp(req))}`, 10)
+          ) {
+            tooMany(res);
+            return;
+          }
+          const body = await readBody(req, config.backupMaxBytes);
+          const ids = backupIdentifiers(body.accountId, body.deviceId);
+          const blob = text(body.backup, config.backupMaxBytes);
+          if (!ids || !blob) {
+            send(res, 400, { error: 'invalid_backup' });
+            return;
+          }
+          let parsed: unknown;
+          try {
+            parsed = JSON.parse(blob);
+          } catch {
+            send(res, 400, { error: 'invalid_backup' });
+            return;
+          }
+          if (
+            !parsed ||
+            typeof parsed !== 'object' ||
+            (parsed as Json).format !== 'llave-backup' ||
+            (parsed as Json).version !== 1
+          ) {
+            send(res, 400, { error: 'unsupported_backup' });
+            return;
+          }
+
+          const stored = putBackup(ids.accountId, ids.deviceId, blob);
+          audit({
+            event: 'backup_upload',
+            accountHash: backupKey(ids.accountId, ids.deviceId),
+            sourceHash: anonymize(clientIp(req)),
+            outcome: 'created',
+          });
+          send(res, 201, { stored: true, createdAt: stored.createdAt, size: stored.size });
+          return;
+        }
+
+        if (path === '/api/backup' && req.method === 'GET') {
+          if (!isBackupAuthorized(req)) {
+            send(res, 401, { error: 'unauthorized' });
+            return;
+          }
+          if (
+            !limited('global', config.rate.globalMax) ||
+            !limited(`ip:${anonymize(clientIp(req))}`, 10)
+          ) {
+            tooMany(res);
+            return;
+          }
+          const ids = backupIdentifiers(url.searchParams.get('accountId'), url.searchParams.get('deviceId'));
+          if (!ids) {
+            send(res, 400, { error: 'invalid_backup' });
+            return;
+          }
+          const stored = getBackup(ids.accountId, ids.deviceId);
+          audit({
+            event: 'backup_download',
+            accountHash: backupKey(ids.accountId, ids.deviceId),
+            sourceHash: anonymize(clientIp(req)),
+            outcome: stored ? 'valid' : 'missing',
+          });
+          if (!stored) {
+            send(res, 404, { error: 'not_found' });
+            return;
+          }
+          send(res, 200, { backup: stored.blob, createdAt: stored.createdAt });
           return;
         }
 
