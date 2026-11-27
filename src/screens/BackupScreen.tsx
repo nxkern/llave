@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTypeScale } from '../hooks/useTypeScale';
 import {
   Platform,
   Pressable,
@@ -66,6 +67,7 @@ export default function BackupScreen({
   const [message, setMessage] = useState<string | null>(null);
   const [exportedText, setExportedText] = useState('');
   const [importText, setImportText] = useState('');
+  const { t } = useTypeScale();
 
   const switchMode = (next: Mode) => {
     setMode(next);
@@ -219,17 +221,21 @@ export default function BackupScreen({
             onPress={() => switchMode('export')}
             style={[styles.modeChip, mode === 'export' && styles.modeChipActive]}
             accessibilityRole="button"
+            accessibilityLabel="Exportar respaldo"
+            accessibilityState={{ selected: mode === 'export' }}
           >
-            <Ionicons name="download-outline" size={15} color={mode === 'export' ? colors.onAccent : colors.muted} />
-            <Text style={[styles.modeText, mode === 'export' && styles.modeTextActive]}>Exportar</Text>
+            <Ionicons name="download-outline" size={15} color={mode === 'export' ? colors.onAccent : colors.muted} accessible={false} />
+            <Text style={[styles.modeText, mode === 'export' && styles.modeTextActive, { fontSize: t(14) }]} maxFontSizeMultiplier={1.3}>Exportar</Text>
           </Pressable>
           <Pressable
             onPress={() => switchMode('import')}
             style={[styles.modeChip, mode === 'import' && styles.modeChipActive]}
             accessibilityRole="button"
+            accessibilityLabel="Importar respaldo"
+            accessibilityState={{ selected: mode === 'import' }}
           >
-            <Ionicons name="cloud-upload-outline" size={15} color={mode === 'import' ? colors.onAccent : colors.muted} />
-            <Text style={[styles.modeText, mode === 'import' && styles.modeTextActive]}>Importar</Text>
+            <Ionicons name="cloud-upload-outline" size={15} color={mode === 'import' ? colors.onAccent : colors.muted} accessible={false} />
+            <Text style={[styles.modeText, mode === 'import' && styles.modeTextActive, { fontSize: t(14) }]} maxFontSizeMultiplier={1.3}>Importar</Text>
           </Pressable>
         </View>
 
@@ -383,6 +389,7 @@ const styles = StyleSheet.create({
   modeRow: { flexDirection: 'row', gap: 10 },
   modeChip: {
     flex: 1,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -407,8 +414,8 @@ const styles = StyleSheet.create({
   cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   cardTitle: { color: colors.text, fontSize: 14, fontWeight: '800' },
   cardText: { color: colors.muted, fontSize: 12.5, lineHeight: 19 },
-  cardLabel: { color: colors.faint, fontSize: 11, fontWeight: '800', letterSpacing: 1.2 },
-  hint: { color: colors.muted, fontSize: 12, lineHeight: 18 },
+  cardLabel: { color: colors.hintText, fontSize: 11, fontWeight: '800', letterSpacing: 1.2 },
+  hint: { color: colors.hintText, fontSize: 12, lineHeight: 18 },
   input: {
     minHeight: 52,
     borderRadius: radius.medium,
