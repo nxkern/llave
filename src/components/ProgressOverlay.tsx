@@ -1,7 +1,8 @@
+import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTypeScale } from '../hooks/useTypeScale';
-import { colors, radius, spacing } from '../theme';
+import { radius, spacing, useTheme, type ColorTokens } from '../theme';
 
 type Props = {
   visible: boolean;
@@ -20,6 +21,8 @@ type Props = {
  */
 export default function ProgressOverlay({ visible, progress, label, detail }: Props) {
   const { t } = useTypeScale();
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   if (!visible) return null;
 
   const safeProgress = Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : 0;
@@ -61,43 +64,44 @@ export default function ProgressOverlay({ visible, progress, label, detail }: Pr
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: {
-    zIndex: 20,
-    backgroundColor: 'rgba(2,5,12,0.78)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.lg,
-  },
-  card: {
-    width: '100%',
-    maxWidth: 340,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceElevated,
-    padding: spacing.lg,
-    alignItems: 'center',
-    gap: 10,
-  },
-  iconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: colors.accentSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: { color: colors.text, fontWeight: '800', textAlign: 'center' },
-  detail: { color: colors.muted, lineHeight: 19, textAlign: 'center' },
-  track: {
-    width: '100%',
-    height: 9,
-    borderRadius: 999,
-    backgroundColor: colors.surfaceLight,
-    overflow: 'hidden',
-    marginTop: 4,
-  },
-  fill: { height: '100%', borderRadius: 999, backgroundColor: colors.accent },
-  percent: { color: colors.accent, fontWeight: '800' },
-});
+const makeStyles = (colors: ColorTokens) =>
+  StyleSheet.create({
+    backdrop: {
+      zIndex: 20,
+      backgroundColor: 'rgba(2,5,12,0.78)',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: spacing.lg,
+    },
+    card: {
+      width: '100%',
+      maxWidth: 340,
+      borderRadius: radius.xl,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surfaceElevated,
+      padding: spacing.lg,
+      alignItems: 'center',
+      gap: 10,
+    },
+    iconWrap: {
+      width: 48,
+      height: 48,
+      borderRadius: 16,
+      backgroundColor: colors.accentSoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    title: { color: colors.text, fontWeight: '800', textAlign: 'center' },
+    detail: { color: colors.muted, lineHeight: 19, textAlign: 'center' },
+    track: {
+      width: '100%',
+      height: 9,
+      borderRadius: 999,
+      backgroundColor: colors.surfaceLight,
+      overflow: 'hidden',
+      marginTop: 4,
+    },
+    fill: { height: '100%', borderRadius: 999, backgroundColor: colors.accent },
+    percent: { color: colors.accent, fontWeight: '800' },
+  });

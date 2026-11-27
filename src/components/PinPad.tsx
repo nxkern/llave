@@ -1,7 +1,8 @@
+import { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import GradientButton from './GradientButton';
-import { colors, radius } from '../theme';
+import { radius, useTheme, type ColorTokens } from '../theme';
 
 type Props = {
   value: string;
@@ -26,16 +27,15 @@ export default function PinPad({
   error = null,
   submitLabel = 'Continuar',
 }: Props) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const complete = value.length === maxLength;
 
   return (
     <View style={styles.wrapper}>
       <View style={styles.dots} accessibilityLabel={`${value.length} de ${maxLength} dígitos`}>
         {Array.from({ length: maxLength }).map((_, index) => (
-          <View
-            key={index}
-            style={[styles.dot, index < value.length && styles.dotFilled]}
-          />
+          <View key={index} style={[styles.dot, index < value.length && styles.dotFilled]} />
         ))}
       </View>
 
@@ -82,52 +82,53 @@ export default function PinPad({
   );
 }
 
-const styles = StyleSheet.create({
-  wrapper: { width: '100%', alignItems: 'center' },
-  dots: { flexDirection: 'row', gap: 10, marginTop: 6 },
-  dot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surface,
-  },
-  dotFilled: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
-    shadowColor: colors.accent,
-    shadowOpacity: 0.6,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 4,
-  },
-  error: { color: colors.danger, fontSize: 13, marginTop: 14, minHeight: 18 },
-  errorHidden: { opacity: 0 },
-  keypad: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 10,
-    maxWidth: 310,
-    marginTop: 4,
-  },
-  key: {
-    width: 86,
-    height: 62,
-    borderRadius: radius.large,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  keyPressed: {
-    backgroundColor: colors.surfaceLight,
-    borderColor: colors.borderStrong,
-    transform: [{ scale: 0.97 }],
-  },
-  keyDisabled: { opacity: 0.35 },
-  keyText: { color: colors.text, fontSize: 26, fontWeight: '600' },
-  submit: { marginTop: 22, width: 286 },
-});
+const makeStyles = (colors: ColorTokens) =>
+  StyleSheet.create({
+    wrapper: { width: '100%', alignItems: 'center' },
+    dots: { flexDirection: 'row', gap: 10, marginTop: 6 },
+    dot: {
+      width: 12,
+      height: 12,
+      borderRadius: 6,
+      borderWidth: 1.5,
+      borderColor: colors.borderStrong,
+      backgroundColor: colors.surface,
+    },
+    dotFilled: {
+      backgroundColor: colors.accent,
+      borderColor: colors.accent,
+      shadowColor: colors.accent,
+      shadowOpacity: 0.6,
+      shadowRadius: 8,
+      shadowOffset: { width: 0, height: 0 },
+      elevation: 4,
+    },
+    error: { color: colors.danger, fontSize: 13, marginTop: 14, minHeight: 18 },
+    errorHidden: { opacity: 0 },
+    keypad: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'center',
+      gap: 10,
+      maxWidth: 310,
+      marginTop: 4,
+    },
+    key: {
+      width: 86,
+      height: 62,
+      borderRadius: radius.large,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    keyPressed: {
+      backgroundColor: colors.surfaceLight,
+      borderColor: colors.borderStrong,
+      transform: [{ scale: 0.97 }],
+    },
+    keyDisabled: { opacity: 0.35 },
+    keyText: { color: colors.text, fontSize: 26, fontWeight: '600' },
+    submit: { marginTop: 22, width: 286 },
+  });

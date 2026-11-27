@@ -1,13 +1,16 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, gradients } from '../theme';
+import { useTheme } from '../theme';
 
 type Props = { children: ReactNode };
 
-/** Fondo común: gradiente profundo + dos halos de color muy suaves. */
+/** Fondo común: degradado suave + dos halos. Sigue el tema activo. */
 export default function Background({ children }: Props) {
+  const { colors, gradients } = useTheme();
+  const styles = useMemo(() => makeStyles(colors.background), [colors.background]);
+
   return (
     <View style={styles.root}>
       <LinearGradient
@@ -22,22 +25,23 @@ export default function Background({ children }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background, overflow: 'hidden' },
-  content: { flex: 1 },
-  orb: { position: 'absolute', borderRadius: 999 },
-  orbBlue: {
-    width: 320,
-    height: 320,
-    top: -140,
-    right: -120,
-    backgroundColor: 'rgba(76,141,255,0.16)',
-  },
-  orbIndigo: {
-    width: 300,
-    height: 300,
-    bottom: -160,
-    left: -130,
-    backgroundColor: 'rgba(139,124,255,0.12)',
-  },
-});
+const makeStyles = (background: string) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: background, overflow: 'hidden' },
+    content: { flex: 1 },
+    orb: { position: 'absolute', borderRadius: 999 },
+    orbBlue: {
+      width: 320,
+      height: 320,
+      top: -140,
+      right: -120,
+      backgroundColor: 'rgba(76,141,255,0.10)',
+    },
+    orbIndigo: {
+      width: 300,
+      height: 300,
+      bottom: -160,
+      left: -130,
+      backgroundColor: 'rgba(139,124,255,0.08)',
+    },
+  });

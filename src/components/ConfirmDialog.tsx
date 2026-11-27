@@ -1,7 +1,8 @@
+import { useMemo } from 'react';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import GradientButton from './GradientButton';
-import { colors, radius, shadow } from '../theme';
+import { radius, shadow, useTheme, type ColorTokens } from '../theme';
 
 type Props = {
   visible: boolean;
@@ -28,6 +29,9 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel,
 }: Props) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <View style={styles.backdrop}>
@@ -61,35 +65,36 @@ export default function ConfirmDialog({
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(2,5,12,0.78)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  dialog: {
-    width: '100%',
-    maxWidth: 380,
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.xl,
-    padding: 24,
-  },
-  icon: {
-    width: 52,
-    height: 52,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 16,
-  },
-  iconDanger: { backgroundColor: colors.dangerSoft },
-  iconAccent: { backgroundColor: colors.accentSoft },
-  title: { color: colors.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
-  message: { color: colors.muted, fontSize: 13.5, lineHeight: 20, marginTop: 8 },
-  row: { flexDirection: 'row', gap: 10, marginTop: 24 },
-  button: { flex: 1 },
-});
+const makeStyles = (colors: ColorTokens) =>
+  StyleSheet.create({
+    backdrop: {
+      flex: 1,
+      backgroundColor: 'rgba(2,5,12,0.72)',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 24,
+    },
+    dialog: {
+      width: '100%',
+      maxWidth: 380,
+      backgroundColor: colors.surfaceElevated,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.xl,
+      padding: 24,
+    },
+    icon: {
+      width: 52,
+      height: 52,
+      borderRadius: 18,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 16,
+    },
+    iconDanger: { backgroundColor: colors.dangerSoft },
+    iconAccent: { backgroundColor: colors.accentSoft },
+    title: { color: colors.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
+    message: { color: colors.muted, fontSize: 13.5, lineHeight: 20, marginTop: 8 },
+    row: { flexDirection: 'row', gap: 10, marginTop: 24 },
+    button: { flex: 1 },
+  });

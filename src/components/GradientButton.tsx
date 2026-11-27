@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react';
+import { useMemo, type ComponentProps } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, gradients, radius, shadow } from '../theme';
+import { radius, shadow, useTheme, type ColorTokens } from '../theme';
 
 type Props = {
   label: string;
@@ -31,6 +31,8 @@ export default function GradientButton({
   variant = 'primary',
   style,
 }: Props) {
+  const { colors, gradients } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const inactive = disabled || loading;
   const foreground =
     variant === 'primary' ? colors.onAccent : variant === 'danger' ? colors.onAccent : colors.accent;
@@ -81,27 +83,28 @@ export default function GradientButton({
   );
 }
 
-const styles = StyleSheet.create({
-  wrapper: {
-    height: 54,
-    borderRadius: radius.medium,
-    overflow: 'hidden',
-    // En web evita el anillo de foco blanco del navegador; en móvil no hace nada.
-    outlineColor: colors.accent,
-  },
-  fill: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  content: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  label: { fontSize: 16, fontWeight: '800', letterSpacing: 0.1 },
-  ghost: {
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surface,
-  },
-  danger: { backgroundColor: colors.danger },
-  disabled: { opacity: 0.45 },
-  pressed: { opacity: 0.86, transform: [{ scale: 0.992 }] },
-});
+const makeStyles = (colors: ColorTokens) =>
+  StyleSheet.create({
+    wrapper: {
+      height: 54,
+      borderRadius: radius.medium,
+      overflow: 'hidden',
+      // En web evita el anillo de foco del navegador; en móvil no hace nada.
+      outlineColor: colors.accent,
+    },
+    fill: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    content: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+    label: { fontSize: 16, fontWeight: '800', letterSpacing: 0.1 },
+    ghost: {
+      borderWidth: 1,
+      borderColor: colors.borderStrong,
+      backgroundColor: colors.surface,
+    },
+    danger: { backgroundColor: colors.danger },
+    disabled: { opacity: 0.45 },
+    pressed: { opacity: 0.86, transform: [{ scale: 0.992 }] },
+  });
