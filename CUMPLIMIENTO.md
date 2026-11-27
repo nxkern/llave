@@ -65,7 +65,7 @@ Versión del proyecto: 1.0.1 · Pliego: Comité Organizador – Mincyt
 |---|---|---|---|
 | 25 | Documentación funcional | ✅ | `README.md`, `server/README.md`, este documento |
 | 26 | Guion de demostración | ✅ | Sección "Demo sugerida" más abajo |
-| 27 | Verificación reproducible | ✅ | `npm test` (61 pruebas) y `npm run typecheck`; además el panel incluye un diagnóstico RFC 6238 en el propio dispositivo |
+| 27 | Verificación reproducible | ✅ | `npm test` (63 pruebas) y `npm run typecheck`; además el panel incluye un diagnóstico RFC 6238 en el propio dispositivo |
 
 ## Requisitos transversales del pliego
 
@@ -77,6 +77,7 @@ Versión del proyecto: 1.0.1 · Pliego: Comité Organizador – Mincyt
 | Respaldo cifrado con PIN | ✅ | `llave-backup` v1, PBKDF2-HMAC-SHA1 con sal y 100 000 iteraciones, AES-GCM; exportar/importar en la app con progreso visible, interfaz bloqueada y cerrojo anti doble tap; bóveda opcional en el servidor |
 | Identificación visual del emisor | ✅ | `src/theme.ts` expone un mapa local con bancos venezolanos y plataformas globales con 2FA; color/glifo incluido en Ionicons por `issuer` o alias, sin fetch ni logos remotos; útil también en modo solo app |
 | Tema oscuro, claro y adaptativo | ✅ | Tokens por modo en `src/theme/tokens.ts`, provider reactivo en `src/theme/ThemeContext.tsx` y selector en Ajustes → Apariencia; "Sistema" sigue al dispositivo en vivo y la preferencia se guarda localmente sin tocar secretos ni criptografía |
+| Animaciones ligeras y accesibles | ✅ | Solo `opacity`/`transform` con `useNativeDriver`, entradas de 180 ms y bucles lentos de fondo; se desactivan con “reducir movimiento” del sistema y no añaden dependencias ni recalculan layout |
 | Anti-capturas en el dispositivo | ✅ | `expo-screen-capture`: `FLAG_SECURE` en Android, bloqueo en iOS 13+ y desenfoque del app switcher; indicador de estado en la pantalla principal |
 | Replay attacks | ✅ | Bloqueo del paso ya consumido dentro de la ventana |
 | OWASP: sesiones y endpoints | ✅ | JWT con expiración, control de acceso a auditoría, cabeceras, rate limit |
@@ -108,7 +109,7 @@ Versión del proyecto: 1.0.1 · Pliego: Comité Organizador – Mincyt
 ## Comandos de verificación
 
 ```bash
-npm test              # 61 pruebas, incluye flujo HTTP, QR, anti-capturas, respaldo asíncrono, bóveda, issuers globales, cola de almacenamiento, biometría, accesibilidad, cerrojo anti doble tap y temas
+npm test              # 63 pruebas, incluye flujo HTTP, QR, anti-capturas, respaldo asíncrono, bóveda, issuers globales, cola de almacenamiento, biometría, accesibilidad, cerrojo anti doble tap, temas y movimiento sutil
 npm run typecheck
 npm run server:keys   # claves locales AES-256 y Ed25519
 npm run server        # servicio on-prem
