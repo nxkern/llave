@@ -2,17 +2,21 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   FlatList,
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
+  Switch,
   Text,
   View,
 } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
+import * as LocalAuthentication from 'expo-local-authentication';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import Background from '../components/Background';
 import ConfirmDialog from '../components/ConfirmDialog';
 import GradientButton from '../components/GradientButton';
+import { getBiometricsAvailability } from '../core/biometrics';
 import { totp } from '../core/totp';
 import { colors, gradients, issuerTheme, mono, radius, shadow } from '../theme';
 import type { Account, Settings } from '../storage/storage';
@@ -53,10 +57,21 @@ export default function AccountsScreen({
   const [pendingDelete, setPendingDelete] = useState<Account | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [biometricsAvailable, setBiometricsAvailable] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    void getBiometricsAvailability(Platform.OS, LocalAuthentication).then((result) => {
+      if (mounted) setBiometricsAvailable(result.available);
+    });
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -320,6 +335,36 @@ export default function AccountsScreen({
                   <Pressable onPress={() => changeOffset(5)} style={styles.offsetButton}>
                     <Ionicons name="add" size={18} color={colors.text} />
                   </Pressable>
+                </View>
+              </View>
+
+              <View style={[styles.settingCard, styles.settingCardGap]}>
+                <View style={styles.bioRow}>
+                  <View style={styles.bioInfo}>
+                    <View style={styles.settingTitleRow}>
+                      <Ionicons name="finger-print-outline" size={15} color={colors.accent} />
+                      <Text style={styles.settingLabel}>Desbloqueo biométrico</Text>
+                    </View>
+                    <Text style={styles.settingHelp}>
+                      Usa Face ID, Touch ID o huella para entrar más rápido. El PIN de 6 dígitos sigue
+                      siendo el respaldo y se pedirá si la biometría falla o no está disponible. Llave
+                      no guarda tu PIN en el llavero.
+                    </Text>
+                    {!biometricsAvailable ? (
+                      <Text style={styles.bioUnavailable}>
+                        No disponible en este dispositivo o navegador.
+                      </Text>
+                    ) : null}
+                  </View>
+                  <Switch
+                    value={settings.biometricsEnabled}
+                    disabled={!biometricsAvailable && !settings.biometricsEnabled}
+                    onValueChange={(value) => onSettingsChange({ ...settings, biometricsEnabled: value })}
+                    trackColor={{ false: colors.surfaceLight, true: 'rgba(76,141,255,0.45)' }}
+                    thumbColor={settings.biometricsEnabled ? colors.accent : colors.faint}
+                    ios_backgroundColor={colors.surfaceLight}
+                    accessibilityLabel="Activar desbloqueo biométrico"
+                  />
                 </View>
               </View>
 
@@ -613,9 +658,13 @@ const styles = StyleSheet.create({
     borderRadius: radius.large,
     padding: 15,
   },
+  settingCardGap: { marginTop: 12 },
   settingTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   settingLabel: { color: colors.text, fontSize: 14, fontWeight: '700' },
   settingHelp: { color: colors.muted, fontSize: 11.5, lineHeight: 17, marginTop: 6 },
+  bioRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  bioInfo: { flex: 1 },
+  bioUnavailable: { color: colors.faint, fontSize: 11, marginTop: 8, lineHeight: 16 },
   offsetRow: {
     flexDirection: 'row',
     alignItems: 'center',
