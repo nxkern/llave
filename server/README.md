@@ -23,7 +23,8 @@ Variables de entorno (todas opcionales):
 | `HOST` / `PORT` | `0.0.0.0` / `8787` | Escucha del servicio |
 | `KEYS_DIR` | `server/.keys` | Clave maestra AES-256 y par Ed25519 |
 | `DATA_DIR` | `server/.data` | Estado cifrado y registro de auditoría |
-| `ADMIN_TOKEN` | vacío | Token para `GET /api/audit` (si está vacío, el endpoint está cerrado) |
+| `ADMIN_TOKEN` | vacío | Token para `GET /api/audit` y, si no hay `BACKUP_TOKEN`, para la bóveda |
+| `BACKUP_TOKEN` | vacío | Token propio para `PUT/GET /api/backup`; el cliente acepta cualquiera de los dos tokens |
 | `ALLOWED_ORIGIN` | `http://localhost:8081` | Origen CORS permitido |
 | `PUBLIC_URL` | vacío | URL pública incrustada en los QR de integración; si está vacía se toma del `Host` de la petición |
 | `JWT_TTL_SEC` | `300` | Caducidad del JWT |
@@ -38,6 +39,8 @@ Variables de entorno (todas opcionales):
 | `POST` | `/api/integrations/enroll` | Requiere `x-admin-token`. `{ alias }` → `{ accountId, uri, qr, serverUrl, ... }`. Igual que `/api/enroll`, pero la URI incluye `x-llave-server` y `x-llave-account`, y `qr` es un SVG en data-URI listo para mostrar a la app. |
 | `POST` | `/api/verify` | `{ accountId, code, deviceId }` → `200` con JWT, o `401`, `409` (replay) y `423` (riesgo). |
 | `POST` | `/api/session` | `{ token }` → valida firma Ed25519, `exp` y `scope`. |
+| `PUT` | `/api/backup` | Requiere `x-backup-token` o `x-admin-token`. `{ accountId, deviceId, backup }` guarda el JSON cifrado de Llave como blob opaco. |
+| `GET` | `/api/backup?accountId=...` | Devuelve `{ backup, createdAt }`. El `deviceId` es opcional: la clave es el `accountId`, para recuperar tras reinstalar. |
 | `GET` | `/api/audit` | Requiere cabecera `x-admin-token`. Eventos con aliases, IPs e ids seudonimizados. |
 
 Ejemplo completo:
@@ -84,6 +87,24 @@ La plataforma muestra `qr` en su página de configuración 2FA. El usuario pulsa
 
 En producción define `PUBLIC_URL=https://auth.tu-dominio.ve` para que el QR no quede apuntando a un `Host` interno.
 
+### Bóveda de respaldos cifrados
+
+La app exporta un JSON `llave-backup` v1 cifrado con una clave derivada del PIN. El servidor solo comprueba la cabecera (`format` y `version`) y guarda el blob sin descifrarlo:
+
+```bash
+# Subir (el contenido de backup es el JSON generado por la app)
+curl -s -X PUT http://localhost:8787/api/backup \
+  -H 'Content-Type: application/json' \
+  -H 'x-backup-token: cambia-este-secreto' \
+  -d '{"accountId":"3456cb5e37cf9d01d32f7293","deviceId":"movil-1","backup":"{\"format\":\"llave-backup\",\"version\":1,...}"}'
+
+# Bajar (deviceId opcional)
+curl -s -H 'x-backup-token: cambia-este-secreto' \
+  'http://localhost:8787/api/backup?accountId=3456cb5e37cf9d01d32f7293'
+```
+
+El límite de cuerpo para este endpoint es 256 KB (configurable con `BACKUP_MAX_BYTES`). Se guardan como máximo 50 bóvedas, se registran `backup_upload`/`backup_download` en la auditoría y la clave interna es un HMAC del `accountId`. El PIN nunca llega al servidor; quien conozca el token puede reemplazar el blob, así que debe ser un secreto de administración.
+
 ## Seguridad implementada
 
 - **Semillas CSPRNG** de 32 bytes (`node:crypto`) para HMAC-SHA256.
@@ -94,7 +115,8 @@ En producción define `PUBLIC_URL=https://auth.tu-dominio.ve` para que el QR no 
 - **IA local**: regresión logística con 6 señales (ráfaga, horario, dispositivo nuevo, orígenes, deriva, tasa de fallos) entrenada al arrancar; bloquea patrones con `423` y explica motivos.
 - **Seudonimización**: IP, alias e ids se guardan como HMAC-SHA256 truncado con la clave maestra; el audit.log nunca contiene datos en claro.
 - **Cabeceras**: `no-store`, `nosniff`, `X-Frame-Options: DENY`, CSP, `Referrer-Policy` y `Permissions-Policy`.
-- **Validación estricta** de cuerpo (8 KB máximo), formatos y longitud antes de cualquier operación; comparaciones en tiempo constante.
+- **Validación estricta** de cuerpo (8 KB; 256 KB solo en `/api/backup`), formatos y longitud antes de cualquier operación; comparaciones en tiempo constante.
+- **Bóveda opaca**: el respaldo se guarda tal cual, cifrado en el teléfono con PBKDF2 + AES-GCM; ni el PIN ni las semillas pasan por el servidor.
 
 ## Producción
 
@@ -103,10 +125,10 @@ Este servicio escucha HTTP para el desarrollo local con Expo Go. En producción:
 1. Termina TLS en un reverse proxy propio (nginx/Caddy) con certificado nacional o interno.
 2. Coloca el servicio detrás de un firewall/WAF para defender contra DDoS de red (el rate limiting de aplicación es una segunda capa, no la primera).
 3. Sirve `server/.keys/` desde disco cifrado o módulo HSM; no lo incluyas en copias sin cifrar.
-4. Define `ADMIN_TOKEN` con un secreto largo y restringe `/api/audit` a la red de administración.
+4. Define `ADMIN_TOKEN` y `BACKUP_TOKEN` con secretos largos y restringe `/api/audit` y `/api/backup` a la red de administración. La bóveda no compensa un token filtrado: protégelo como una clave más.
 
 ## Pruebas
 
 ```bash
-npm test    # incluye server/server.test.ts (flujo HTTP) y server/integration.test.ts (QR + token de servicio)
+npm test    # incluye server/*.test.ts (flujo HTTP, QR, token de servicio y bóveda de respaldos)
 ```
