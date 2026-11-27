@@ -34,6 +34,8 @@ export type Settings = {
   offsetSec: number;
   failedAttempts: number;
   lockedUntil: number;
+  /** Desbloqueo rápido con biometría; el PIN sigue siendo el respaldo. */
+  biometricsEnabled: boolean;
 };
 
 const KEYS = {
@@ -48,6 +50,7 @@ export const DEFAULT_SETTINGS: Settings = {
   offsetSec: 0,
   failedAttempts: 0,
   lockedUntil: 0,
+  biometricsEnabled: false,
 };
 
 const OPTIONS = {
