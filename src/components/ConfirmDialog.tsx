@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
-import { Modal, StyleSheet, Text, View } from 'react-native';
+import { Animated, Modal, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import GradientButton from './GradientButton';
 import { radius, shadow, useTheme, type ColorTokens } from '../theme';
+import { useEnterAnimation } from '../hooks/useEnterAnimation';
 
 type Props = {
   visible: boolean;
@@ -31,11 +32,12 @@ export default function ConfirmDialog({
 }: Props) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  const enter = useEnterAnimation(visible);
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <View style={styles.backdrop}>
-        <View style={[styles.dialog, shadow.card]} accessibilityRole="alert">
+        <Animated.View style={[styles.dialog, shadow.card, enter]} accessibilityRole="alert">
           <View style={[styles.icon, destructive ? styles.iconDanger : styles.iconAccent]}>
             <Ionicons
               name={destructive ? 'trash-outline' : 'shield-checkmark-outline'}
@@ -59,7 +61,7 @@ export default function ConfirmDialog({
               style={styles.button}
             />
           </View>
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );
