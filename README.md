@@ -4,6 +4,10 @@
 
 > No está afiliada a Authy ni copia su marca. Es una implementación abierta pensada para que el ciclo completo de identidad y las semillas permanezcan bajo control nacional e institucional.
 
+## Participantes
+
+Dylan Marcano · Adrialbert Gonzales · Abdiel Libre · Oliver Lanten · Francisco Mendoza
+
 ## Descripción
 
 Muchos servicios piden un código de doble factor que hoy depende de una app o un SMS de terceros: eso obliga a confiar en una nube ajena y deja el secreto fuera de nuestro control. Llave resuelve eso generando el código directamente en el teléfono, con un PIN local que nunca se guarda y semillas cifradas en el dispositivo. Funciona sin internet; si hace falta validar un código o guardar un respaldo, existe un servidor propio y opcional.
