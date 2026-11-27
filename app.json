@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "Llave",
+    "slug": "llave-autenticador",
+    "version": "1.0.1",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ve.llave.autenticador"
+    },
+    "android": {
+      "package": "ve.llave.autenticador"
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-font",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Llave usa la cámara para escanear códigos QR de configuración.",
+          "barcodeScannerEnabled": true,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Llave usa Face ID para desbloquear la app de forma rápida."
+        }
+      ],
+      "expo-sharing"
+    ]
+  }
+}
