@@ -10,12 +10,12 @@ type VaultResponse = Record<string, unknown>;
 export type VaultUploadResult = { stored: boolean; createdAt: number; size: number };
 export type VaultDownloadResult = { backup: string; createdAt: number };
 
-function vaultBase(config: ServiceConfig): string {
+function vaultBase(config: ServiceConfig, needsDevice: boolean): string {
   const base = config.url?.trim().replace(/\/$/, '') ?? '';
   if (!/^https?:\/\/[^\s/]+/i.test(base)) {
     throw new Error('Configura la URL del servidor soberano antes de usar la bóveda.');
   }
-  if (!config.accountId || !config.deviceId) {
+  if (!config.accountId || (needsDevice && !config.deviceId)) {
     throw new Error('Inscribe una cuenta en el servidor para habilitar la bóveda.');
   }
   return base;
@@ -27,6 +27,8 @@ async function request(
   method: 'GET' | 'PUT',
   body?: unknown,
 ): Promise<VaultResponse> {
+  // Descargar solo necesita el accountId: el deviceId cambia al reinstalar.
+  const base = vaultBase(config, method === 'PUT');
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (config.backupToken) {
     // Un mismo token sirve para BACKUP_TOKEN o para ADMIN_TOKEN: el servidor
@@ -37,7 +39,7 @@ async function request(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10_000);
   try {
-    const response = await fetch(`${vaultBase(config)}${path}`, {
+    const response = await fetch(`${base}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -76,7 +78,8 @@ export async function uploadBackupToVault(
 export async function downloadBackupFromVault(
   config: ServiceConfig,
 ): Promise<VaultDownloadResult> {
-  const query = `?accountId=${encodeURIComponent(config.accountId ?? '')}&deviceId=${encodeURIComponent(config.deviceId ?? '')}`;
+  const device = config.deviceId ? `&deviceId=${encodeURIComponent(config.deviceId)}` : '';
+  const query = `?accountId=${encodeURIComponent(config.accountId ?? '')}${device}`;
   const data = await request(config, `/api/backup${query}`, 'GET');
   if (typeof data.backup !== 'string' || typeof data.createdAt !== 'number') {
     throw new Error('Respuesta de bóveda inválida.');

@@ -110,12 +110,16 @@ function isBackupAuthorized(req: IncomingMessage): boolean {
   );
 }
 
-function backupIdentifiers(accountId: unknown, deviceId: unknown): { accountId: string; deviceId: string } | null {
+function backupIdentifiers(
+  accountId: unknown,
+  deviceId: unknown,
+  requireDevice = true,
+): { accountId: string; deviceId: string } | null {
   const account = text(accountId, 24);
   const device = text(deviceId, 64);
   if (!account || !/^[a-f0-9]{24}$/.test(account)) return null;
-  if (!device || !/^[a-f0-9]{16,64}$/.test(device)) return null;
-  return { accountId: account, deviceId: device };
+  if (requireDevice && (!device || !/^[a-f0-9]{16,64}$/.test(device))) return null;
+  return { accountId: account, deviceId: device ?? '' };
 }
 
 function tooMany(res: ServerResponse) {
@@ -280,7 +284,11 @@ export function createServer() {
             tooMany(res);
             return;
           }
-          const ids = backupIdentifiers(url.searchParams.get('accountId'), url.searchParams.get('deviceId'));
+          const ids = backupIdentifiers(
+            url.searchParams.get('accountId'),
+            url.searchParams.get('deviceId'),
+            false,
+          );
           if (!ids) {
             send(res, 400, { error: 'invalid_backup' });
             return;

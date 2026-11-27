@@ -86,6 +86,25 @@ test('bóveda de respaldo: sube y baja el archivo cifrado sin ver secretos', asy
   assert.equal(downloaded.json.backup, blob);
   assert.ok(!String(downloaded.json.backup).includes(secret));
 
+  // Reinstalar cambia el deviceId: la recuperación depende solo del accountId.
+  const recovered = await request(
+    'GET',
+    `/api/backup?accountId=${accountId}&deviceId=${'f'.repeat(32)}`,
+    undefined,
+    'token-backup',
+  );
+  assert.equal(recovered.status, 200);
+  assert.equal(recovered.json.backup, blob);
+
+  const withoutDevice = await request(
+    'GET',
+    `/api/backup?accountId=${accountId}`,
+    undefined,
+    'token-backup',
+  );
+  assert.equal(withoutDevice.status, 200);
+  assert.equal(withoutDevice.json.backup, blob);
+
   const missing = await request(
     'GET',
     `/api/backup?accountId=${'0'.repeat(24)}&deviceId=${deviceId}`,

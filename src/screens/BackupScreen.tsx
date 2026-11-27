@@ -188,7 +188,7 @@ export default function BackupScreen({
   };
 
   const canShare = Platform.OS !== 'web';
-  const vaultReady = Boolean(serviceConfig?.url && serviceConfig.accountId && serviceConfig.deviceId);
+  const vaultReady = Boolean(serviceConfig?.url && serviceConfig.accountId);
   const vaultAuthorized = vaultReady && Boolean(serviceConfig?.backupToken);
 
   return (
