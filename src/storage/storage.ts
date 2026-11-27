@@ -4,6 +4,7 @@ import { decryptText, encryptText, isEnvelope } from '../core/aes';
 import { bytesToHex, hexToBytes } from '../core/bytes';
 import { createQueue } from '../core/queue';
 import type { PinRecord } from '../core/auth';
+import type { ThemeMode } from '../theme/tokens';
 
 export type Account = {
   id: string;
@@ -38,6 +39,8 @@ export type Settings = {
   biometricsEnabled: boolean;
   /** Oculta visualmente los códigos para evitar miradas laterales. */
   hideCodes: boolean;
+  /** Preferencia visual: oscuro, claro o seguir al sistema. */
+  themeMode?: ThemeMode;
 };
 
 const KEYS = {
