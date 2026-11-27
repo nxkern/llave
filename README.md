@@ -57,7 +57,8 @@ La app genera códigos **offline**, y opcionalmente los valida contra el servido
 
 - **Lenguaje y runtime:** Node.js 20+ y npm para el servidor y las herramientas; TypeScript 6.0, Expo SDK 58 y React Native 0.88.1 para la app.
 - **Dispositivo:** Expo Go **actualizado**, emulador Android o simulador iOS; teléfono y computadora en la misma Wi-Fi o modo túnel. Permiso de cámara en Expo Go para el escáner QR (opcional; existe entrada manual).
-- **Base de datos y contenedores:** ninguno. El estado cifrado y la auditoría se guardan en archivos locales bajo `server/.data`, y las claves en `server/.keys` con permisos `0600` y excluidas de Git. No se usa Docker ni servicio de base de datos externo.
+- **Base de datos:** no hay servicio de base de datos externo. El estado cifrado y la auditoría se guardan en archivos locales bajo `server/.data`, y las claves en `server/.keys` con permisos `0600` y excluidas de Git.
+- **Contenedores:** el modelo de entrega previsto es una imagen Docker: cada institución la descarga y la hostea en su propia infraestructura para conectar sus servicios al doble factor. Durante el hackathon el servidor se ejecuta directamente con Node (`npm run server`); el empaquetado y publicación de la imagen es el siguiente paso de distribución.
 - **Dependencias externas:** bibliotecas abiertas que viajan dentro de la app (`@noble/hashes`, `@noble/ciphers` y módulos `expo-*`). No hay API externa: ni para generar códigos, cifrar, reconocer emisores ni guardar respaldos.
 
 ## Instalación y despliegue
@@ -76,6 +77,8 @@ La app genera códigos **offline**, y opcionalmente los valida contra el servido
 3. **Configurar variables de entorno (opcionales):** se leen del entorno del sistema, sin archivos `.env` versionados. Las principales son `HOST` y `PORT` (por defecto `0.0.0.0:8787`), `KEYS_DIR` y `DATA_DIR` (por defecto `server/.keys` y `server/.data`), y `ADMIN_TOKEN` / `BACKUP_TOKEN` para auditoría y bóveda. Genera tus propios tokens, nunca los subas al repo y consulta el detalle en [`server/README.md`](server/README.md).
 
 4. **Ejecutar la aplicación:** `npm run server` para el servicio propio y `npx expo start -c` para la app móvil (o `npm run web` para probar en navegador). El detalle está en las secciones siguientes.
+
+La distribución prevista del servicio es una imagen Docker: la institución que quiera integrar el doble factor descarga la imagen, la arranca en su infraestructura y apunta sus servicios al endpoint de verificación. Así el despliegue no depende de una nube ajena ni de una base de datos administrada. Hoy la ejecución de referencia es la de Node indicada arriba; el `Dockerfile` y la publicación de la imagen quedan como paso de empaquetado.
 
 ### Servidor (validación, JWT, auditoría)
 
