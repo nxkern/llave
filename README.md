@@ -12,6 +12,7 @@ Teléfono (Expo / React Native)        Servidor propio (Node)
 │ PIN PBKDF2 + bloqueo       │        │ /api/enroll  → semilla      │
 │ TOTP SHA-1/256/512 offline │  HTTP  │ /api/verify  → JWT Ed25519  │
 │ AES-256-GCM en reposo      │◄──────►│ /api/session → validar JWT  │
+│ Escáner QR (expo-camera)   │        │ /api/integrations/enroll    │
 │ Panel "Servicio soberano"  │        │ /api/audit   → seudonimizado│
 └────────────────────────────┘        └─────────────────────────────┘
 ```
@@ -24,6 +25,7 @@ La app genera códigos **offline**, y opcionalmente los valida contra el servido
 - **TOTP estándar**: SHA-1, SHA-256 y SHA-512; 6–8 dígitos; períodos de 15–120 s; ventana de verificación ±1 paso. SHA-1 es el valor por defecto al pegar una clave manual (compatibilidad con apps antiguas); una URI `otpauth://` trae su algoritmo y se respeta.
 - **Semillas CSPRNG** de 20/32/64 bytes según SHA-1/SHA-256/SHA-512 (`expo-crypto` en móvil, `node:crypto` en servidor).
 - **Cifrado en reposo** AES-256-GCM sobre el almacén seguro del sistema (Keychain / keystore). Web usa `localStorage` **solo para pruebas**.
+- **Escáner QR**: la pantalla “+” lee `otpauth://` con la cámara (`expo-camera`); si el QR viene de `/api/integrations/enroll`, configura automáticamente la URL y el `accountId` del servicio. Hay un campo manual como respaldo para web o sin cámara.
 - **Servicio soberano**: inscripción, verificación, JWT EdDSA con claves locales, anti-replay, rate limiting, auditoría anonimizada e IA de riesgo.
 - **Corrección de deriva**: el servidor devuelve `driftSteps` y la app ajusta el reloj automáticamente.
 - **Bloqueo automático** al enviar la app a segundo plano y pantalla de error visible si falla el arranque.
@@ -34,6 +36,7 @@ La app genera códigos **offline**, y opcionalmente los valida contra el servido
 - Node 20+ y npm.
 - Expo Go **actualizado** (compatible con Expo SDK 58), emulador Android o simulador iOS.
 - Teléfono y computadora en la misma Wi-Fi, o modo túnel.
+- Permiso de cámara en Expo Go para el escáner de QR (opcional; existe entrada manual).
 
 ## Ejecutar
 
@@ -63,6 +66,17 @@ npx expo start -c --tunnel ngrok
 
 Para conectar la app al servidor, dentro del teléfono usa la IP local de la computadora, por ejemplo `http://192.168.1.10:8787`. En la app: **Ajustes → Servicio soberano (servidor)**. Si usas túnel, el servidor propio debe estar expuesto por HTTPS o detrás de la misma VPN; el túnel de Expo solo expone Metro.
 
+Si la plataforma integrada entrega un QR, no hace falta escribir nada: pulsa **“+”**, escanea y Llave toma el secreto, el algoritmo, la URL del servicio y el `accountId` desde la propia URI. Para probarlo desde la misma PC:
+
+```bash
+curl -s -X POST http://127.0.0.1:8787/api/integrations/enroll \
+  -H 'Content-Type: application/json' \
+  -H 'x-admin-token: demo-token' \
+  -d '{"alias":"Banco demo"}'
+```
+
+La respuesta trae `uri` y `qr` (SVG en data-URI). Muestra ese QR a la app y después valida con `/api/verify` usando el `accountId` devuelto. Ver el detalle en [`server/README.md`](server/README.md).
+
 Si Expo Go marca el proyecto incompatible, actualiza Expo Go (el proyecto usa SDK 58).
 
 ### Web
@@ -76,7 +90,7 @@ La web usa `localStorage` porque `expo-secure-store` no tiene implementación we
 ## Verificación
 
 ```bash
-npm test              # 21 pruebas: RFC 2104/2202, 2898/6070, 4231, 6238, cola de almacenamiento y flujo HTTP end-to-end
+npm test              # 23 pruebas: RFC 2104/2202, 2898/6070, 4231, 6238, cola de almacenamiento, flujo HTTP y QR de integración
 npm run typecheck
 npx expo-doctor       # 20/20
 npx expo export --platform android
@@ -90,9 +104,9 @@ La matriz completa de cumplimiento del pliego está en [`CUMPLIMIENTO.md`](CUMPL
 ```
 src/core/       SHA-1/256/512, HMAC, PBKDF2, Base32, TOTP, AES-256-GCM, riesgo, PIN
 src/storage/    secure-store + cifrado local + configuración del servicio
-src/screens/    PIN, desbloqueo, cuentas, alta de cuenta, panel soberano
-src/components/ teclado numérico del PIN
-server/         servicio on-prem: JWT, replay, rate limit, auditoría e IA
+src/screens/    PIN, desbloqueo, cuentas, escáner QR, alta de cuenta, panel soberano
+src/components/ teclado numérico del PIN y diálogos
+server/         servicio on-prem: JWT, replay, rate limit, auditoría, IA y QR SVG
 test/           pruebas de núcleo y criptografía
 server/*.test.ts prueba end-to-end del servicio
 ```

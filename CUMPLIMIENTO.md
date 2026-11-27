@@ -56,7 +56,7 @@ Versión del proyecto: 1.0.1 · Pliego: Comité Organizador – Mincyt
 |---|---|---|---|
 | 21 | Altura de PIN y bloqueo | ✅ | PIN de 6 dígitos, hash PBKDF2, bloqueo exponencial tras 5 fallos |
 | 22 | Códigos legibles y copiables | ✅ | Interfaz renovada con tarjetas, código partido, barra de expiración, avatar por cuenta y copia con un toque |
-| 23 | Panel de servicio soberano | ✅ | `ServiceScreen`: URL, inscripción, validación, sesión y resultado JSON |
+| 23 | Panel de servicio soberano y alta por QR | ✅ | `ServiceScreen`: URL, inscripción, validación, sesión y JSON; `ScanQrScreen` lee `otpauth://` con `expo-camera` y toma `x-llave-server`/`x-llave-account` |
 | 24 | Fallos visibles | ✅ | Pantalla de error con mensaje y reintento; nunca spinner infinito |
 
 ## 7. Presentación (2/2)
@@ -65,7 +65,7 @@ Versión del proyecto: 1.0.1 · Pliego: Comité Organizador – Mincyt
 |---|---|---|---|
 | 25 | Documentación funcional | ✅ | `README.md`, `server/README.md`, este documento |
 | 26 | Guion de demostración | ✅ | Sección "Demo sugerida" más abajo |
-| 27 | Verificación reproducible | ✅ | `npm test` (21 pruebas) y `npm run typecheck`; además el panel incluye un diagnóstico RFC 6238 en el propio dispositivo |
+| 27 | Verificación reproducible | ✅ | `npm test` (23 pruebas) y `npm run typecheck`; además el panel incluye un diagnóstico RFC 6238 en el propio dispositivo |
 
 ## Requisitos transversales del pliego
 
@@ -95,10 +95,12 @@ Versión del proyecto: 1.0.1 · Pliego: Comité Organizador – Mincyt
 10. `curl -H 'x-admin-token: ...' http://localhost:8787/api/audit` → evento sin IP ni alias en claro.
 11. En el servidor, enviar 6 códigos inválidos seguidos → `423 risk_blocked` con razones del modelo.
 
+**Variante de integración (estilo GitHub):** en vez del paso 5, la plataforma llama a `POST /api/integrations/enroll` con `x-admin-token`, muestra el campo `qr` en su página 2FA y el usuario pulsa **“+”** en Llave para escanear. La app configura sola la URL y el `accountId`; luego la plataforma valida con `/api/verify` o verifica el JWT con `/api/public-key`.
+
 ## Comandos de verificación
 
 ```bash
-npm test              # 21 pruebas, incluye flujo completo HTTP y cola de almacenamiento
+npm test              # 23 pruebas, incluye flujo HTTP, QR de integración y cola de almacenamiento
 npm run typecheck
 npm run server:keys   # claves locales AES-256 y Ed25519
 npm run server        # servicio on-prem
