@@ -1,5 +1,16 @@
 import { Platform } from 'react-native';
 
+/** Registro local de emisores: color + icono sin fetch externo. */
+export {
+  DEFAULT_ISSUER_THEME,
+  ISSUER_THEMES,
+  findIssuerTheme,
+  issuerTheme,
+  normalizeIssuer,
+  type IssuerIcon,
+  type IssuerTheme,
+} from './core/issuerTheme';
+
 export const colors = {
   background: '#070B18',
   backgroundAlt: '#0D1430',
