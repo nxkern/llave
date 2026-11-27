@@ -28,6 +28,7 @@ La app genera códigos **offline**, y opcionalmente los valida contra el servido
 - **Cifrado en reposo** AES-256-GCM sobre el almacén seguro del sistema (Keychain / keystore). Web usa `localStorage` **solo para pruebas**.
 - **Escáner QR**: la pantalla “+” lee `otpauth://` con la cámara (`expo-camera`); si el QR viene de `/api/integrations/enroll`, configura automáticamente la URL y el `accountId` del servicio. Hay un campo manual como respaldo para web o sin cámara.
 - **Respaldo cifrado con PIN**: exporta e importa todas las cuentas en un JSON versionado; la clave AES-256-GCM se deriva del PIN con PBKDF2-HMAC-SHA1 y sal aleatoria. Opcionalmente el mismo blob se guarda en una bóveda on-prem: el servidor nunca recibe el PIN ni puede leer las semillas.
+- **Iconos y colores por emisor**: mapa local en `src/theme.ts` con bancos venezolanos (Banesco, Banco de Venezuela, Bancamiga, Banco del Tesoro, BNC, BIC y Mercado Pago). La app reconoce la cuenta de un vistazo sin descargar logos ni hacer `fetch` externo; emisores nuevos caen en un tema neutro.
 - **Servicio soberano**: inscripción, verificación, JWT EdDSA con claves locales, anti-replay, rate limiting, auditoría anonimizada e IA de riesgo.
 - **Corrección de deriva**: el servidor devuelve `driftSteps` y la app ajusta el reloj automáticamente.
 - **Anti-capturas**: al abrir la app se activa `FLAG_SECURE` en Android y el bloqueo de capturas/grabaciones en iOS 13+, más un desenfoque del app switcher en iOS. La pantalla principal muestra el estado real de la protección. En web el navegador no ofrece esta API y la app lo indica.
@@ -77,10 +78,10 @@ Si la plataforma integrada entrega un QR, no hace falta escribir nada: pulsa **�
 curl -s -X POST http://127.0.0.1:8787/api/integrations/enroll \
   -H 'Content-Type: application/json' \
   -H 'x-admin-token: demo-token' \
-  -d '{"alias":"Banco demo"}'
+  -d '{"alias":"Banco demo","issuer":"Banco de Venezuela"}'
 ```
 
-La respuesta trae `uri` y `qr` (SVG en data-URI). Muestra ese QR a la app y después valida con `/api/verify` usando el `accountId` devuelto. Ver el detalle en [`server/README.md`](server/README.md).
+La respuesta trae `uri` y `qr` (SVG en data-URI). El `issuer` opcional viaja dentro del `otpauth://` como parámetro estándar: la app lo lee y aplica el color/icono local correspondiente antes de guardar. Muestra ese QR a la app y después valida con `/api/verify` usando el `accountId` devuelto. Ver el detalle en [`server/README.md`](server/README.md).
 
 Si Expo Go marca el proyecto incompatible, actualiza Expo Go (el proyecto usa SDK 58).
 
@@ -121,7 +122,7 @@ El PIN nunca se envía ni se guarda en el archivo. Un PIN erróneo y un archivo 
 ## Verificación
 
 ```bash
-npm test              # 37 pruebas: RFC 2104/2202, 2898/6070, 4231, 6238, cola de almacenamiento, flujo HTTP, QR, anti-capturas, respaldo y bóveda
+npm test              # 41 pruebas: RFC 2104/2202, 2898/6070, 4231, 6238, cola, flujo HTTP, QR, anti-capturas, respaldo, bóveda e issuers
 npm run typecheck
 npx expo-doctor       # 20/20
 npx expo export --platform android
@@ -133,7 +134,7 @@ La matriz completa de cumplimiento del pliego está en [`CUMPLIMIENTO.md`](CUMPL
 ## Estructura
 
 ```
-src/core/       SHA-1/256/512, HMAC, PBKDF2, Base32, TOTP, AES-256-GCM, riesgo, PIN, anti-capturas, respaldo
+src/core/       SHA-1/256/512, HMAC, PBKDF2, Base32, TOTP, AES-256-GCM, riesgo, PIN, anti-capturas, respaldo, issuers
 src/storage/    secure-store + cifrado local + configuración del servicio + archivos y bóveda de respaldos
 src/screens/    PIN, desbloqueo, cuentas, escáner QR, alta de cuenta, panel soberano, respaldo
 src/components/ teclado numérico del PIN y diálogos
