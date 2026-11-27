@@ -1,6 +1,8 @@
-import { useMemo, type ComponentProps } from 'react';
+import { useEffect, useMemo, useRef, type ComponentProps } from 'react';
 import {
   ActivityIndicator,
+  Animated,
+  Easing,
   Pressable,
   StyleSheet,
   Text,
@@ -11,6 +13,9 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { radius, shadow, useTheme, type ColorTokens } from '../theme';
+import { useFineMotion } from '../hooks/useFineMotion';
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 type Props = {
   label: string;
@@ -32,8 +37,25 @@ export default function GradientButton({
   style,
 }: Props) {
   const { colors, gradients } = useTheme();
+  const { reducedMotion, press } = useFineMotion();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  const scale = useRef(new Animated.Value(1)).current;
   const inactive = disabled || loading;
+
+  useEffect(() => () => scale.stopAnimation(), [scale]);
+
+  const animatePress = (toValue: number) => {
+    if (reducedMotion) {
+      scale.setValue(1);
+      return;
+    }
+    Animated.timing(scale, {
+      toValue,
+      duration: press,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    }).start();
+  };
   const foreground =
     variant === 'primary' ? colors.onAccent : variant === 'danger' ? colors.onAccent : colors.accent;
 
@@ -51,20 +73,24 @@ export default function GradientButton({
   );
 
   return (
-    <Pressable
+    <AnimatedPressable
       onPress={onPress}
+      onPressIn={() => {
+        if (!inactive) animatePress(0.985);
+      }}
+      onPressOut={() => animatePress(1)}
       disabled={inactive}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: inactive, busy: loading }}
-      style={({ pressed }) => [
+      style={[
         styles.wrapper,
         variant === 'primary' && shadow.glow,
         variant === 'ghost' && styles.ghost,
         variant === 'danger' && styles.danger,
         inactive && styles.disabled,
-        pressed && !inactive && styles.pressed,
         style,
+        { transform: [{ scale }] },
       ]}
     >
       {variant === 'primary' ? (
@@ -79,7 +105,7 @@ export default function GradientButton({
       ) : (
         <View style={styles.fill}>{content}</View>
       )}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -106,5 +132,4 @@ const makeStyles = (colors: ColorTokens) =>
     },
     danger: { backgroundColor: colors.danger },
     disabled: { opacity: 0.45 },
-    pressed: { opacity: 0.86, transform: [{ scale: 0.992 }] },
   });
