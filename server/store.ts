@@ -80,15 +80,16 @@ export function anonymize(value: string): string {
   return Buffer.from(hmac(master, value, 'SHA256')).toString('hex').slice(0, 32);
 }
 
-export function createAccount(alias: string): {
+export function createAccount(alias: string, issuer = 'Llave Soberana'): {
   accountId: string;
   uri: string;
+  issuer: string;
   algorithm: string;
   period: number;
   digits: number;
 } {
   const seed = makeSeed(crypto.randomBytes(32), {
-    issuer: 'Llave Soberana',
+    issuer,
     label: alias,
     algorithm: config.algorithm,
     period: config.period,
@@ -109,6 +110,7 @@ export function createAccount(alias: string): {
   return {
     accountId: id,
     uri: seed.uri,
+    issuer,
     algorithm: seed.algorithm,
     period: seed.period,
     digits: seed.digits,

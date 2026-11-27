@@ -37,10 +37,21 @@ test('inscripción para integraciones entrega QR, URL y accountId', async (t) =>
   assert.equal(denied.status, 401);
   assert.equal(denied.json.error, 'unauthorized');
 
-  const enrolled = await post('/api/integrations/enroll', { alias: 'Banco demo' }, {
-    'x-admin-token': 'token-de-integracion',
-  });
+  const badIssuer = await post(
+    '/api/integrations/enroll',
+    { alias: 'Banco demo', issuer: 'Banco <script>' },
+    { 'x-admin-token': 'token-de-integracion' },
+  );
+  assert.equal(badIssuer.status, 400);
+  assert.equal(badIssuer.json.error, 'invalid_issuer');
+
+  const enrolled = await post(
+    '/api/integrations/enroll',
+    { alias: 'Banco demo', issuer: 'Banco de Venezuela' },
+    { 'x-admin-token': 'token-de-integracion' },
+  );
   assert.equal(enrolled.status, 201);
+  assert.equal(enrolled.json.issuer, 'Banco de Venezuela');
   const uri = String(enrolled.json.uri);
   const accountId = String(enrolled.json.accountId);
   const qr = String(enrolled.json.qr);
@@ -51,11 +62,16 @@ test('inscripción para integraciones entrega QR, URL y accountId', async (t) =>
   assert.ok(parsed);
   assert.equal(parsed.serverUrl, base);
   assert.equal(parsed.accountId, accountId);
+  assert.equal(parsed.issuer, 'Banco de Venezuela');
 
   const code = totp(parsed.secret, Date.now(), parsed.period, parsed.digits, 0, 'SHA256').code;
   const verified = await post('/api/verify', { accountId, code, deviceId: 'laptop-demo' });
   assert.equal(verified.status, 200);
   assert.equal(verified.json.valid, true);
+
+  const direct = await post('/api/enroll', { alias: 'Cuenta directa', issuer: 'Banesco' });
+  assert.equal(direct.status, 201);
+  assert.equal(parseOtpauth(String(direct.json.uri))?.issuer, 'Banesco');
 
   const auditResponse = await fetch(`${base}/api/audit`, {
     headers: { 'x-admin-token': 'token-de-integracion' },

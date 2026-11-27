@@ -94,6 +94,12 @@ function text(value: unknown, maxLength = 128): string | null {
   return value;
 }
 
+/** Alias e issuer comparten la misma validación estricta; el issuer viaja en la URI. */
+function validName(value: unknown): string | null {
+  const name = text(value, 64);
+  return name && /^[\p{L}\p{N} ._-]{1,64}$/u.test(name) ? name : null;
+}
+
 function limited(key: string, max: number): boolean {
   return limiter.allow(key, max, config.rate.windowMs);
 }
@@ -164,12 +170,17 @@ export function createServer() {
             return;
           }
           const body = await readBody(req);
-          const alias = text(body.alias, 64);
-          if (!alias || !/^[\p{L}\p{N} ._-]{1,64}$/u.test(alias)) {
+          const alias = validName(body.alias);
+          if (!alias) {
             send(res, 400, { error: 'invalid_alias' });
             return;
           }
-          const account = createAccount(alias);
+          const issuer = body.issuer === undefined ? undefined : validName(body.issuer) ?? undefined;
+          if (body.issuer !== undefined && !issuer) {
+            send(res, 400, { error: 'invalid_issuer' });
+            return;
+          }
+          const account = createAccount(alias, issuer);
           audit({
             event: 'enroll',
             accountHash: anonymize(account.accountId),
@@ -194,13 +205,18 @@ export function createServer() {
             return;
           }
           const body = await readBody(req);
-          const alias = text(body.alias, 64);
-          if (!alias || !/^[\p{L}\p{N} ._-]{1,64}$/u.test(alias)) {
+          const alias = validName(body.alias);
+          if (!alias) {
             send(res, 400, { error: 'invalid_alias' });
             return;
           }
+          const issuer = body.issuer === undefined ? undefined : validName(body.issuer) ?? undefined;
+          if (body.issuer !== undefined && !issuer) {
+            send(res, 400, { error: 'invalid_issuer' });
+            return;
+          }
 
-          const account = createAccount(alias);
+          const account = createAccount(alias, issuer);
           const host = req.headers.host ?? `127.0.0.1:${config.port}`;
           const publicUrl = (config.publicUrl || `http://${host}`).replace(/\/$/, '');
           if (!/^https?:\/\/[^\s/]+/i.test(publicUrl)) {
