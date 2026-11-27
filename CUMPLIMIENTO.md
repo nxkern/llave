@@ -55,7 +55,7 @@ Versión del proyecto: 1.0.1 · Pliego: Comité Organizador – Mincyt
 | # | Ítem | Estado | Evidencia |
 |---|---|---|---|
 | 21 | Altura de PIN y bloqueo | ✅ | PIN de 6 dígitos, hash PBKDF2, bloqueo exponencial tras 5 fallos |
-| 22 | Códigos legibles y copiables | ✅ | Interfaz renovada con tarjetas, código partido, barra de expiración, avatar por cuenta y copia con un toque; color/icono por emisor desde mapa local |
+| 22 | Códigos legibles y copiables | ✅ | Interfaz renovada con tarjetas, código partido, barra de expiración, avatar por cuenta y copia con un toque; color/icono por emisor desde mapa local; área segura global para que el encabezado no quede bajo la barra de notificaciones |
 | 23 | Panel de servicio soberano y alta por QR | ✅ | `ServiceScreen`: URL, inscripción, validación, sesión y JSON; `ScanQrScreen` lee `otpauth://` con `expo-camera` y toma `x-llave-server`/`x-llave-account`/`issuer` para aplicar tema local |
 | 24 | Fallos visibles | ✅ | Pantalla de error con mensaje y reintento; nunca spinner infinito |
 
