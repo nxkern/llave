@@ -28,7 +28,7 @@ La app genera códigos **offline**, y opcionalmente los valida contra el servido
 - **Cifrado en reposo** AES-256-GCM sobre el almacén seguro del sistema (Keychain / keystore). Web usa `localStorage` **solo para pruebas**.
 - **Escáner QR**: la pantalla “+” lee `otpauth://` con la cámara (`expo-camera`); si el QR viene de `/api/integrations/enroll`, configura automáticamente la URL y el `accountId` del servicio. Hay un campo manual como respaldo para web o sin cámara.
 - **Respaldo cifrado con PIN**: exporta e importa todas las cuentas en un JSON versionado; la clave AES-256-GCM se deriva del PIN con PBKDF2-HMAC-SHA1 y sal aleatoria. Opcionalmente el mismo blob se guarda en una bóveda on-prem: el servidor nunca recibe el PIN ni puede leer las semillas.
-- **Iconos y colores por emisor**: mapa local en `src/theme.ts` con bancos venezolanos (Banesco, Banco de Venezuela, Bancamiga, Banco del Tesoro, BNC, BIC y Mercado Pago). La app reconoce la cuenta de un vistazo sin descargar logos ni hacer `fetch` externo; emisores nuevos caen en un tema neutro.
+- **Iconos y colores por emisor**: mapa local en `src/theme.ts` con bancos venezolanos (Banesco, Banco de Venezuela, Bancamiga, Banco del Tesoro, BNC, BIC y Mercado Pago) y plataformas globales con 2FA (GitHub, GitLab, Discord, Google, Microsoft, Apple, Amazon, Meta, X, Slack, Dropbox, PayPal, Cloudflare, Steam, Figma, Notion, Vercel y otras). Usa glifos incluidos en Ionicons y colores constantes: sin descargar logos ni hacer `fetch` externo. El `issuer` conocido gana sobre el alias; si no está en el mapa se usa el alias y, si tampoco, un tema neutro. Funciona igual usando **solo la app**, sin servidor: se pueden pegar URIs `otpauth://` y exportar/importar el respaldo cifrado por PIN offline.
 - **Servicio soberano**: inscripción, verificación, JWT EdDSA con claves locales, anti-replay, rate limiting, auditoría anonimizada e IA de riesgo.
 - **Corrección de deriva**: el servidor devuelve `driftSteps` y la app ajusta el reloj automáticamente.
 - **Anti-capturas**: al abrir la app se activa `FLAG_SECURE` en Android y el bloqueo de capturas/grabaciones en iOS 13+, más un desenfoque del app switcher en iOS. La pantalla principal muestra el estado real de la protección. En web el navegador no ofrece esta API y la app lo indica.
@@ -122,7 +122,7 @@ El PIN nunca se envía ni se guarda en el archivo. Un PIN erróneo y un archivo 
 ## Verificación
 
 ```bash
-npm test              # 41 pruebas: RFC 2104/2202, 2898/6070, 4231, 6238, cola, flujo HTTP, QR, anti-capturas, respaldo, bóveda e issuers
+npm test              # 42 pruebas: RFC 2104/2202, 2898/6070, 4231, 6238, cola, flujo HTTP, QR, anti-capturas, respaldo, bóveda e issuers
 npm run typecheck
 npx expo-doctor       # 20/20
 npx expo export --platform android
