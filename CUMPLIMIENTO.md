@@ -55,8 +55,8 @@ Versión del proyecto: 1.0.1 · Pliego: Comité Organizador – Mincyt
 | # | Ítem | Estado | Evidencia |
 |---|---|---|---|
 | 21 | Altura de PIN y bloqueo | ✅ | PIN de 6 dígitos, hash PBKDF2, bloqueo exponencial tras 5 fallos |
-| 22 | Códigos legibles y copiables | ✅ | Interfaz renovada con tarjetas, código partido, barra de expiración, avatar por cuenta y copia con un toque |
-| 23 | Panel de servicio soberano y alta por QR | ✅ | `ServiceScreen`: URL, inscripción, validación, sesión y JSON; `ScanQrScreen` lee `otpauth://` con `expo-camera` y toma `x-llave-server`/`x-llave-account` |
+| 22 | Códigos legibles y copiables | ✅ | Interfaz renovada con tarjetas, código partido, barra de expiración, avatar por cuenta y copia con un toque; color/icono por emisor desde mapa local |
+| 23 | Panel de servicio soberano y alta por QR | ✅ | `ServiceScreen`: URL, inscripción, validación, sesión y JSON; `ScanQrScreen` lee `otpauth://` con `expo-camera` y toma `x-llave-server`/`x-llave-account`/`issuer` para aplicar tema local |
 | 24 | Fallos visibles | ✅ | Pantalla de error con mensaje y reintento; nunca spinner infinito |
 
 ## 7. Presentación (2/2)
@@ -65,7 +65,7 @@ Versión del proyecto: 1.0.1 · Pliego: Comité Organizador – Mincyt
 |---|---|---|---|
 | 25 | Documentación funcional | ✅ | `README.md`, `server/README.md`, este documento |
 | 26 | Guion de demostración | ✅ | Sección "Demo sugerida" más abajo |
-| 27 | Verificación reproducible | ✅ | `npm test` (37 pruebas) y `npm run typecheck`; además el panel incluye un diagnóstico RFC 6238 en el propio dispositivo |
+| 27 | Verificación reproducible | ✅ | `npm test` (41 pruebas) y `npm run typecheck`; además el panel incluye un diagnóstico RFC 6238 en el propio dispositivo |
 
 ## Requisitos transversales del pliego
 
@@ -75,6 +75,7 @@ Versión del proyecto: 1.0.1 · Pliego: Comité Organizador – Mincyt
 | Análisis heurístico local de intentos anómalos | ✅ | Ráfagas, horario, dispositivo nuevo, orígenes distintos, deriva |
 | Cifrado AES-256 en reposo | ✅ | AES-256-GCM con IV aleatorio y clave local de 32 bytes |
 | Respaldo cifrado con PIN | ✅ | `llave-backup` v1, PBKDF2-HMAC-SHA1 con sal y 100 000 iteraciones, AES-GCM; exportar/importar en la app y bóveda opcional en el servidor |
+| Identificación visual del emisor | ✅ | `src/theme.ts` expone un mapa local de bancos venezolanos; color/icono por `issuer` o alias, sin fetch ni logos remotos |
 | Anti-capturas en el dispositivo | ✅ | `expo-screen-capture`: `FLAG_SECURE` en Android, bloqueo en iOS 13+ y desenfoque del app switcher; indicador de estado en la pantalla principal |
 | Replay attacks | ✅ | Bloqueo del paso ya consumido dentro de la ventana |
 | OWASP: sesiones y endpoints | ✅ | JWT con expiración, control de acceso a auditoría, cabeceras, rate limit |
@@ -101,12 +102,12 @@ Versión del proyecto: 1.0.1 · Pliego: Comité Organizador – Mincyt
 14. Mostrar el blob en el servidor (`GET /api/backup?accountId=...`) y comprobar que no aparece ni la semilla ni el PIN; la auditoría registra `backup_upload`.
 15. Borrar los datos de la app, crear otro PIN y otro `deviceId`, entrar a **Importar → Bajar de la bóveda soberana**, escribir el PIN original y mostrar la cuenta restaurada sin sobrescribir secretos.
 
-**Variante de integración (estilo GitHub):** en vez del paso 5, la plataforma llama a `POST /api/integrations/enroll` con `x-admin-token`, muestra el campo `qr` en su página 2FA y el usuario pulsa **“+”** en Llave para escanear. La app configura sola la URL y el `accountId`; luego la plataforma valida con `/api/verify` o verifica el JWT con `/api/public-key`.
+**Variante de integración (estilo GitHub):** en vez del paso 5, la plataforma llama a `POST /api/integrations/enroll` con `x-admin-token` y `issuer` (por ejemplo `Banco de Venezuela`), muestra el campo `qr` en su página 2FA y el usuario pulsa **“+”** en Llave para escanear. La app configura sola la URL y el `accountId`, y pinta la tarjeta con el color/icono local del emisor; luego la plataforma valida con `/api/verify` o verifica el JWT con `/api/public-key`.
 
 ## Comandos de verificación
 
 ```bash
-npm test              # 37 pruebas, incluye flujo HTTP, QR, anti-capturas, respaldo cifrado, bóveda y cola de almacenamiento
+npm test              # 41 pruebas, incluye flujo HTTP, QR, anti-capturas, respaldo, bóveda, issuers y cola de almacenamiento
 npm run typecheck
 npm run server:keys   # claves locales AES-256 y Ed25519
 npm run server        # servicio on-prem
