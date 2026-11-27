@@ -22,7 +22,9 @@ import {
   rememberDevice,
 } from './store';
 import { featuresFromAttempts, scoreRisk, sovereignRiskModel } from '../src/core/risk';
+import { withLlaveParams } from '../src/core/otpauth';
 import { verifyTotp } from '../src/core/totp';
+import { qrDataUri } from './qr';
 
 const keys = generateKeys();
 initStore(keys.masterKey);
@@ -93,6 +95,10 @@ function limited(key: string, max: number): boolean {
   return limiter.allow(key, max, config.rate.windowMs);
 }
 
+function isAdmin(req: IncomingMessage): boolean {
+  return Boolean(config.adminToken && req.headers['x-admin-token'] === config.adminToken);
+}
+
 function tooMany(res: ServerResponse) {
   send(res, 429, { error: 'too_many_requests', retryAfterSec: 60 });
 }
@@ -149,6 +155,48 @@ export function createServer() {
           });
           // La semilla se entrega una sola vez; después solo existe cifrada en disco.
           send(res, 201, account);
+          return;
+        }
+
+        if (path === '/api/integrations/enroll' && req.method === 'POST') {
+          if (!isAdmin(req)) {
+            send(res, 401, { error: 'unauthorized' });
+            return;
+          }
+          if (
+            !limited('global', config.rate.globalMax) ||
+            !limited(`ip:${anonymize(clientIp(req))}`, 10)
+          ) {
+            tooMany(res);
+            return;
+          }
+          const body = await readBody(req);
+          const alias = text(body.alias, 64);
+          if (!alias || !/^[\p{L}\p{N} ._-]{1,64}$/u.test(alias)) {
+            send(res, 400, { error: 'invalid_alias' });
+            return;
+          }
+
+          const account = createAccount(alias);
+          const host = req.headers.host ?? `127.0.0.1:${config.port}`;
+          const publicUrl = (config.publicUrl || `http://${host}`).replace(/\/$/, '');
+          if (!/^https?:\/\/[^\s/]+/i.test(publicUrl)) {
+            send(res, 500, { error: 'invalid_public_url' });
+            return;
+          }
+
+          const uri = withLlaveParams(account.uri, {
+            serverUrl: publicUrl,
+            accountId: account.accountId,
+          });
+          const qr = await qrDataUri(uri);
+          audit({
+            event: 'enroll_integration',
+            accountHash: anonymize(account.accountId),
+            sourceHash: anonymize(clientIp(req)),
+            outcome: 'created',
+          });
+          send(res, 201, { ...account, uri, qr, serverUrl: publicUrl });
           return;
         }
 

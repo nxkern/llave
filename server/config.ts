@@ -9,6 +9,8 @@ export const config = {
   dataDir: process.env.DATA_DIR ?? path.join(root, 'server', '.data'),
   allowedOrigin: process.env.ALLOWED_ORIGIN ?? 'http://localhost:8081',
   adminToken: process.env.ADMIN_TOKEN ?? '',
+  /** URL pública que se incrusta en los QR de integración. Si está vacía se toma del Host. */
+  publicUrl: process.env.PUBLIC_URL ?? '',
   jwtTtlSec: Number(process.env.JWT_TTL_SEC ?? 300),
   period: 30,
   digits: 6,

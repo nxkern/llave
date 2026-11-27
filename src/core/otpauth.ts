@@ -20,6 +20,21 @@ function decode(value: string): string {
 }
 
 /** Parsea una URI otpauth://totp/... sin depender de `URL`, que no está en todos los Hermes. */
+/** Añade los parámetros privados de Llave a una URI otpauth estándar. */
+export function withLlaveParams(
+  uri: string,
+  params: { serverUrl?: string; accountId?: string },
+): string {
+  let result = uri.trim();
+  if (params.serverUrl && /^https?:\/\/[^\s/]+/i.test(params.serverUrl)) {
+    result += `&x-llave-server=${encodeURIComponent(params.serverUrl)}`;
+  }
+  if (params.accountId && /^[a-f0-9]{24}$/.test(params.accountId)) {
+    result += `&x-llave-account=${params.accountId}`;
+  }
+  return result;
+}
+
 export function parseOtpauth(uri: string): OtpauthAccount | null {
   const match = /^otpauth:\/\/totp\/([^?]+)\?(.*)$/i.exec(uri.trim());
   if (!match) return null;
