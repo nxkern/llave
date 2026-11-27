@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTypeScale } from '../hooks/useTypeScale';
 import {
   Platform,
@@ -15,12 +15,13 @@ import { Ionicons } from '@expo/vector-icons';
 import Background from '../components/Background';
 import GradientButton from '../components/GradientButton';
 import PinPad from '../components/PinPad';
+import ProgressOverlay from '../components/ProgressOverlay';
 import { verifyPin, type PinRecord } from '../core/auth';
 import {
   BackupFailure,
-  createBackup,
+  createBackupAsync,
   mergeAccounts,
-  readBackup,
+  readBackupAsync,
   type BackupService,
 } from '../core/backup';
 import type { Account, ServiceConfig } from '../storage/storage';
@@ -63,13 +64,41 @@ export default function BackupScreen({
   const [mode, setMode] = useState<Mode>('export');
   const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [progressLabel, setProgressLabel] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [exportedText, setExportedText] = useState('');
   const [importText, setImportText] = useState('');
   const { t } = useTypeScale();
+  // setBusy no es sincrónico: este ref evita dos exportaciones por doble tap.
+  const busyRef = useRef(false);
+
+  const beginOperation = (label: string): boolean => {
+    if (busyRef.current) return false;
+    busyRef.current = true;
+    setBusy(true);
+    setProgress(0);
+    setProgressLabel(label);
+    setError(null);
+    setMessage(null);
+    return true;
+  };
+
+  const endOperation = () => {
+    busyRef.current = false;
+    setBusy(false);
+    setProgress(0);
+    setProgressLabel('');
+  };
+
+  const goBack = () => {
+    if (busyRef.current) return;
+    onBack();
+  };
 
   const switchMode = (next: Mode) => {
+    if (busyRef.current) return;
     setMode(next);
     setPin('');
     setError(null);
@@ -85,25 +114,27 @@ export default function BackupScreen({
   };
 
   const handleExport = async () => {
-    setBusy(true);
-    setError(null);
-    setMessage(null);
+    if (!beginOperation('Generando respaldo cifrado')) return;
     try {
       if (!verifyPin(pin, pinRecord)) {
         setError('PIN incorrecto. El respaldo se cifraría con un PIN que no puedes recordar.');
         return;
       }
       const random = Crypto.getRandomBytes(28);
-      const file = createBackup(
+      const file = await createBackupAsync(
         { accounts, service: backupService() },
         pin,
         {
           salt: random.subarray(0, 16),
           iv: random.subarray(16, 28),
         },
+        Date.now(),
+        (done, total) => setProgress(total > 0 ? done / total : 0),
       );
       const text = JSON.stringify(file);
       setExportedText(text);
+      setProgress(1);
+      setProgressLabel('Guardando respaldo');
       if (await canWriteBackupFiles()) {
         await writeAndShareBackup(text);
         setMessage('Respaldo cifrado creado y compartido. Guárdalo fuera del teléfono.');
@@ -114,7 +145,7 @@ export default function BackupScreen({
     } catch (caught) {
       setError(describeBackupError(caught));
     } finally {
-      setBusy(false);
+      endOperation();
     }
   };
 
@@ -133,12 +164,14 @@ export default function BackupScreen({
   };
 
   const handleImport = async () => {
-    setBusy(true);
-    setError(null);
-    setMessage(null);
+    if (!beginOperation('Abriendo respaldo cifrado')) return;
     try {
       const parsed: unknown = JSON.parse(importText.trim());
-      const opened = readBackup(parsed, pin);
+      const opened = await readBackupAsync(
+        parsed,
+        pin,
+        (done, total) => setProgress(total > 0 ? done / total : 0),
+      );
       const merged = mergeAccounts(accounts, opened.accounts);
       onImported(merged.accounts, opened.service);
       setMessage(
@@ -152,15 +185,13 @@ export default function BackupScreen({
           : describeBackupError(caught),
       );
     } finally {
-      setBusy(false);
+      endOperation();
     }
   };
 
   const handleVaultUpload = async () => {
     if (!serviceConfig || !exportedText) return;
-    setBusy(true);
-    setError(null);
-    setMessage(null);
+    if (!beginOperation('Subiendo a la bóveda soberana')) return;
     try {
       const stored = await uploadBackupToVault(serviceConfig, exportedText);
       setMessage(
@@ -169,15 +200,13 @@ export default function BackupScreen({
     } catch (caught) {
       setError(describeBackupError(caught));
     } finally {
-      setBusy(false);
+      endOperation();
     }
   };
 
   const handleVaultDownload = async () => {
     if (!serviceConfig) return;
-    setBusy(true);
-    setError(null);
-    setMessage(null);
+    if (!beginOperation('Bajando de la bóveda soberana')) return;
     try {
       const stored = await downloadBackupFromVault(serviceConfig);
       setImportText(stored.backup);
@@ -185,7 +214,7 @@ export default function BackupScreen({
     } catch (caught) {
       setError(describeBackupError(caught));
     } finally {
-      setBusy(false);
+      endOperation();
     }
   };
 
@@ -196,7 +225,7 @@ export default function BackupScreen({
   return (
     <Background>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Pressable onPress={onBack} style={styles.back} accessibilityRole="button">
+        <Pressable onPress={goBack} style={styles.back} accessibilityRole="button" disabled={busy}>
           <View style={styles.backIcon}>
             <Ionicons name="arrow-back" size={18} color={colors.text} />
           </View>
@@ -222,7 +251,8 @@ export default function BackupScreen({
             style={[styles.modeChip, mode === 'export' && styles.modeChipActive]}
             accessibilityRole="button"
             accessibilityLabel="Exportar respaldo"
-            accessibilityState={{ selected: mode === 'export' }}
+            accessibilityState={{ selected: mode === 'export', disabled: busy }}
+            disabled={busy}
           >
             <Ionicons name="download-outline" size={15} color={mode === 'export' ? colors.onAccent : colors.muted} accessible={false} />
             <Text style={[styles.modeText, mode === 'export' && styles.modeTextActive, { fontSize: t(14) }]} maxFontSizeMultiplier={1.3}>Exportar</Text>
@@ -232,7 +262,8 @@ export default function BackupScreen({
             style={[styles.modeChip, mode === 'import' && styles.modeChipActive]}
             accessibilityRole="button"
             accessibilityLabel="Importar respaldo"
-            accessibilityState={{ selected: mode === 'import' }}
+            accessibilityState={{ selected: mode === 'import', disabled: busy }}
+            disabled={busy}
           >
             <Ionicons name="cloud-upload-outline" size={15} color={mode === 'import' ? colors.onAccent : colors.muted} accessible={false} />
             <Text style={[styles.modeText, mode === 'import' && styles.modeTextActive, { fontSize: t(14) }]} maxFontSizeMultiplier={1.3}>Importar</Text>
@@ -358,6 +389,13 @@ export default function BackupScreen({
           </View>
         ) : null}
       </ScrollView>
+
+      <ProgressOverlay
+        visible={busy}
+        progress={progress}
+        label={progressLabel || 'Procesando respaldo'}
+        detail="No cierres la app ni vuelvas a tocar el botón: el cifrado se está generando."
+      />
     </Background>
   );
 }
