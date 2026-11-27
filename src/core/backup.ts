@@ -1,6 +1,11 @@
 import { decryptText, encryptText, isEnvelope, type EncryptedEnvelope } from './aes';
 import { bytesToHex, hexToBytes, utf8Encode } from './bytes';
-import { pbkdf2Sha1 } from './pbkdf2';
+import {
+  pbkdf2Sha1,
+  pbkdf2Sha1Async,
+  type Pbkdf2Progress,
+  type Pbkdf2Yield,
+} from './pbkdf2';
 import type { Account, ServiceConfig } from '../storage/storage';
 
 /**
@@ -45,6 +50,8 @@ export type BackupService = Pick<ServiceConfig, 'url' | 'deviceId'> & {
   accountId?: string;
   alias?: string;
 };
+
+export type BackupRandom = { salt: Uint8Array; iv: Uint8Array };
 
 export type BackupContent = {
   accounts: Account[];
@@ -116,7 +123,7 @@ function validateService(value: unknown): BackupService | undefined {
 }
 
 /** Dominio separado del hash del PIN: aunque coincida la sal, la clave es distinta. */
-export function deriveBackupKey(pin: string, saltHex: string, iterations: number): Uint8Array {
+function backupDomainSalt(pin: string, saltHex: string, iterations: number): Uint8Array {
   assertPin(pin);
   if (!Number.isInteger(iterations) || iterations < BACKUP_MIN_ITERATIONS || iterations > BACKUP_MAX_ITERATIONS) {
     throw new BackupFailure('invalid_format', 'Número de iteraciones del respaldo fuera de rango');
@@ -133,15 +140,38 @@ export function deriveBackupKey(pin: string, saltHex: string, iterations: number
   const domainSalt = new Uint8Array(salt.length + DOMAIN.length);
   domainSalt.set(salt);
   domainSalt.set(DOMAIN, salt.length);
-  return pbkdf2Sha1(pin, domainSalt, iterations, 32);
+  return domainSalt;
 }
 
-export function createBackup(
+export function deriveBackupKey(pin: string, saltHex: string, iterations: number): Uint8Array {
+  return pbkdf2Sha1(pin, backupDomainSalt(pin, saltHex, iterations), iterations, 32);
+}
+
+/** Misma clave, con avance incremental para no congelar la interfaz. */
+export async function deriveBackupKeyAsync(
+  pin: string,
+  saltHex: string,
+  iterations: number,
+  onProgress?: Pbkdf2Progress,
+  yieldFn?: Pbkdf2Yield,
+): Promise<Uint8Array> {
+  const domainSalt = backupDomainSalt(pin, saltHex, iterations);
+  return pbkdf2Sha1Async(pin, domainSalt, iterations, 32, onProgress, 5_000, yieldFn);
+}
+
+type PreparedBackup = {
+  plaintext: string;
+  salt: string;
+  iv: Uint8Array;
+  createdAt: number;
+};
+
+function prepareBackup(
   content: BackupContent,
   pin: string,
-  random: { salt: Uint8Array; iv: Uint8Array },
-  now = Date.now(),
-): BackupFile {
+  random: BackupRandom,
+  now: number,
+): PreparedBackup {
   if (!isRecord(content)) throw new BackupFailure('invalid_content', 'Contenido de respaldo inválido');
   const accounts = validateAccounts(content.accounts);
   const service = validateService(content.service);
@@ -150,23 +180,49 @@ export function createBackup(
     throw new BackupFailure('invalid_content', 'La aleatoriedad del respaldo es inválida');
   }
 
-  const plaintextBytes = utf8Encode(JSON.stringify({ accounts, service }));
-  if (plaintextBytes.length > BACKUP_MAX_PLAINTEXT_BYTES) {
+  const plaintext = JSON.stringify({ accounts, service });
+  if (utf8Encode(plaintext).length > BACKUP_MAX_PLAINTEXT_BYTES) {
     throw new BackupFailure('too_large', 'El respaldo supera el tamaño máximo');
   }
 
-  const salt = bytesToHex(random.salt);
-  const key = deriveBackupKey(pin, salt, BACKUP_ITERATIONS);
+  return { plaintext, salt: bytesToHex(random.salt), iv: random.iv, createdAt: now };
+}
+
+function assembleBackup(prepared: PreparedBackup, key: Uint8Array): BackupFile {
   return {
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
-    createdAt: now,
-    kdf: { name: KDF_NAME, iterations: BACKUP_ITERATIONS, salt },
-    data: encryptText(JSON.stringify({ accounts, service }), key, random.iv),
+    createdAt: prepared.createdAt,
+    kdf: { name: KDF_NAME, iterations: BACKUP_ITERATIONS, salt: prepared.salt },
+    data: encryptText(prepared.plaintext, key, prepared.iv),
   };
 }
 
-export function readBackup(value: unknown, pin: string): BackupContent {
+export function createBackup(
+  content: BackupContent,
+  pin: string,
+  random: BackupRandom,
+  now = Date.now(),
+): BackupFile {
+  const prepared = prepareBackup(content, pin, random, now);
+  return assembleBackup(prepared, deriveBackupKey(pin, prepared.salt, BACKUP_ITERATIONS));
+}
+
+/** Genera el mismo archivo, pero cediendo turnos para poder mostrar progreso. */
+export async function createBackupAsync(
+  content: BackupContent,
+  pin: string,
+  random: BackupRandom,
+  now = Date.now(),
+  onProgress?: Pbkdf2Progress,
+  yieldFn?: Pbkdf2Yield,
+): Promise<BackupFile> {
+  const prepared = prepareBackup(content, pin, random, now);
+  const key = await deriveBackupKeyAsync(pin, prepared.salt, BACKUP_ITERATIONS, onProgress, yieldFn);
+  return assembleBackup(prepared, key);
+}
+
+function validateBackupHeader(value: unknown): { salt: string; iterations: number } {
   if (!isRecord(value)) throw new BackupFailure('invalid_format', 'Archivo de respaldo inválido');
   if (value.format !== BACKUP_FORMAT) {
     throw new BackupFailure('invalid_format', 'Este archivo no es un respaldo de Llave');
@@ -181,8 +237,13 @@ export function readBackup(value: unknown, pin: string): BackupContent {
   if (name !== KDF_NAME || typeof salt !== 'string' || typeof iterations !== 'number') {
     throw new BackupFailure('invalid_format', 'Cabecera de respaldo inválida');
   }
+  return { salt, iterations };
+}
 
-  const key = deriveBackupKey(pin, salt, iterations);
+function parseBackupContent(value: unknown, key: Uint8Array): BackupContent {
+  if (!isRecord(value) || !isEnvelope(value.data)) {
+    throw new BackupFailure('invalid_format', 'Cabecera de respaldo inválida');
+  }
   let plaintext: string;
   try {
     plaintext = decryptText(value.data, key);
@@ -198,6 +259,23 @@ export function readBackup(value: unknown, pin: string): BackupContent {
   }
   if (!isRecord(parsed)) throw new BackupFailure('invalid_content', 'Contenido del respaldo inválido');
   return { accounts: validateAccounts(parsed.accounts), service: validateService(parsed.service) };
+}
+
+export function readBackup(value: unknown, pin: string): BackupContent {
+  const { salt, iterations } = validateBackupHeader(value);
+  return parseBackupContent(value, deriveBackupKey(pin, salt, iterations));
+}
+
+/** Abre el respaldo con la misma clave, pero sin bloquear la interfaz. */
+export async function readBackupAsync(
+  value: unknown,
+  pin: string,
+  onProgress?: Pbkdf2Progress,
+  yieldFn?: Pbkdf2Yield,
+): Promise<BackupContent> {
+  const { salt, iterations } = validateBackupHeader(value);
+  const key = await deriveBackupKeyAsync(pin, salt, iterations, onProgress, yieldFn);
+  return parseBackupContent(value, key);
 }
 
 /** Fusiona por id: gana la cuenta ya presente, para no sobrescribir secretos actuales. */
