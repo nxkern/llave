@@ -34,6 +34,7 @@ La app genera códigos **offline**, y opcionalmente los valida contra el servido
 - **Anti-capturas**: al abrir la app se activa `FLAG_SECURE` en Android y el bloqueo de capturas/grabaciones en iOS 13+, más un desenfoque del app switcher en iOS. La pantalla principal muestra el estado real de la protección. En web el navegador no ofrece esta API y la app lo indica.
 - **Bloqueo automático** al enviar la app a segundo plano y pantalla de error visible si falla el arranque. Al volver, se puede pedir Face ID/huella solo si el usuario la activó en Ajustes; si falla, se usa el PIN.
 - **Interfaz renovada**: fondo con gradiente, tarjetas translúcidas, iconos vectoriales, códigos grandes, panel de ajustes tipo hoja inferior y diálogos propios compatibles con web y móvil (`expo-linear-gradient`, `@expo/vector-icons`, `expo-font`). Incluye ojito para ocultar/mostrar códigos y evitar miradas laterales, sin impedir copiar ni generar el TOTP.
+- **Accesibilidad fina**: etiquetas explícitas para chips, botones de desfase y controles críticos; escalado tipográfico con el tamaño del sistema (`useWindowDimensions().fontScale`) y tope para evitar desbordes; contraste reforzado con tokens aditivos para texto pequeño (objetivo >=4.5:1); áreas táctiles mínimas de 44 px. Es una capa offline de interfaz y no cambia la seguridad, la criptografía ni el flujo TOTP. Si los códigos están ocultos, el lector de pantalla anuncia "Código oculto" y nunca expone el valor real.
 - **Área segura global**: `SafeAreaProvider` envuelve la app y `Background` usa `SafeAreaView`, así el encabezado nunca queda debajo de la barra de notificaciones, el recorte de la cámara o la barra de gestos, en cualquier tamaño de pantalla.
 
 ## Requisitos
@@ -127,7 +128,7 @@ El PIN nunca se envía ni se guarda en el archivo. Un PIN erróneo y un archivo 
 ## Verificación
 
 ```bash
-npm test              # 47 pruebas: RFC 2104/2202, 2898/6070, 4231, 6238, cola, flujo HTTP, QR, anti-capturas, respaldo, bóveda, issuers y biometría
+npm test              # 50 pruebas: RFC 2104/2202, 2898/6070, 4231, 6238, cola, flujo HTTP, QR, anti-capturas, respaldo, bóveda, issuers, biometría y accesibilidad
 npm run typecheck
 npx expo-doctor       # 20/20
 npx expo export --platform android

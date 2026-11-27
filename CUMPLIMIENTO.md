@@ -55,7 +55,7 @@ Versión del proyecto: 1.0.1 · Pliego: Comité Organizador – Mincyt
 | # | Ítem | Estado | Evidencia |
 |---|---|---|---|
 | 21 | Altura de PIN y bloqueo | ✅ | PIN de 6 dígitos, hash PBKDF2, bloqueo exponencial tras 5 fallos; biometría opcional con Face ID/Touch ID/huella como atajo, PIN como respaldo y sin guardar el PIN en el llavero |
-| 22 | Códigos legibles y copiables | ✅ | Interfaz renovada con tarjetas, código partido, barra de expiración, avatar por cuenta y copia con un toque; color/icono por emisor desde mapa local; ojito para ocultar códigos visualmente sin impedir copiar/generar TOTP; área segura global para que el encabezado no quede bajo la barra de notificaciones |
+| 22 | Códigos legibles, accesibles y copiables | ✅ | Interfaz renovada con tarjetas, código partido, barra de expiración, avatar por cuenta y copia con un toque; color/icono por emisor desde mapa local; ojito para ocultar códigos sin impedir copiar/generar TOTP; etiquetas explícitas para chips/controles, escalado tipográfico con tope, contraste >=4.5:1 en textos pequeños y área táctil mínima 44 px; con códigos ocultos el lector anuncia "Código oculto" sin exponer el valor; área segura global |
 | 23 | Panel de servicio soberano y alta por QR | ✅ | `ServiceScreen`: URL, inscripción, validación, sesión y JSON; `ScanQrScreen` lee `otpauth://` con `expo-camera` y toma `x-llave-server`/`x-llave-account`/`issuer` para aplicar tema local |
 | 24 | Fallos visibles | ✅ | Pantalla de error con mensaje y reintento; nunca spinner infinito |
 
@@ -65,7 +65,7 @@ Versión del proyecto: 1.0.1 · Pliego: Comité Organizador – Mincyt
 |---|---|---|---|
 | 25 | Documentación funcional | ✅ | `README.md`, `server/README.md`, este documento |
 | 26 | Guion de demostración | ✅ | Sección "Demo sugerida" más abajo |
-| 27 | Verificación reproducible | ✅ | `npm test` (47 pruebas) y `npm run typecheck`; además el panel incluye un diagnóstico RFC 6238 en el propio dispositivo |
+| 27 | Verificación reproducible | ✅ | `npm test` (50 pruebas) y `npm run typecheck`; además el panel incluye un diagnóstico RFC 6238 en el propio dispositivo |
 
 ## Requisitos transversales del pliego
 
@@ -107,7 +107,7 @@ Versión del proyecto: 1.0.1 · Pliego: Comité Organizador – Mincyt
 ## Comandos de verificación
 
 ```bash
-npm test              # 47 pruebas, incluye flujo HTTP, QR, anti-capturas, respaldo, bóveda, issuers globales, cola de almacenamiento y biometría
+npm test              # 50 pruebas, incluye flujo HTTP, QR, anti-capturas, respaldo, bóveda, issuers globales, cola de almacenamiento, biometría y accesibilidad
 npm run typecheck
 npm run server:keys   # claves locales AES-256 y Ed25519
 npm run server        # servicio on-prem
