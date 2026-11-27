@@ -6,7 +6,7 @@
 
 ## Participantes
 
-Dylan Marcano · Adrialbert Gonzales · Abdiel Libre · Oliver Lanten · Francisco Mendoza
+Dylan Marcano (Dev lead / Developer / DevOps) · Adrialbert Gonzales (Developer / Graphic designer / QA) · Abdiel Libre (Developer) · Oliver Lanten (Product designer) · Francisco Mendoza (Product designer)
 
 ## Descripción
 
