@@ -28,6 +28,7 @@ La app genera códigos **offline**, y opcionalmente los valida contra el servido
 - **Escáner QR**: la pantalla “+” lee `otpauth://` con la cámara (`expo-camera`); si el QR viene de `/api/integrations/enroll`, configura automáticamente la URL y el `accountId` del servicio. Hay un campo manual como respaldo para web o sin cámara.
 - **Servicio soberano**: inscripción, verificación, JWT EdDSA con claves locales, anti-replay, rate limiting, auditoría anonimizada e IA de riesgo.
 - **Corrección de deriva**: el servidor devuelve `driftSteps` y la app ajusta el reloj automáticamente.
+- **Anti-capturas**: al abrir la app se activa `FLAG_SECURE` en Android y el bloqueo de capturas/grabaciones en iOS 13+, más un desenfoque del app switcher en iOS. La pantalla principal muestra el estado real de la protección. En web el navegador no ofrece esta API y la app lo indica.
 - **Bloqueo automático** al enviar la app a segundo plano y pantalla de error visible si falla el arranque.
 - **Interfaz renovada**: fondo con gradiente, tarjetas translúcidas, iconos vectoriales, códigos grandes, panel de ajustes tipo hoja inferior y diálogos propios compatibles con web y móvil (`expo-linear-gradient`, `@expo/vector-icons`, `expo-font`).
 
@@ -87,10 +88,26 @@ npm run web
 
 La web usa `localStorage` porque `expo-secure-store` no tiene implementación web: **no guardes secretos reales ahí**.
 
+### Anti-capturas (móvil)
+
+La protección se activa sola al abrir la app (`src/core/screenGuard.ts`, basado en `expo-screen-capture`, incluido en Expo Go):
+
+- **Android**: `FLAG_SECURE` impide capturas, grabaciones y la miniatura en la lista de apps recientes.
+- **iOS 13+**: bloquea capturas y grabaciones; además difumina la vista previa al cambiar de app o abrir el centro de control.
+- **Web**: el navegador no expone esta API; la app lo indica en pantalla y sigue sirviendo solo para pruebas.
+
+Para comprobarlo en un emulador Android:
+
+```bash
+adb shell input keyevent 120   # intenta tomar captura
+```
+
+En iOS Simulator usa **Device → Trigger Screenshot**. En ambos casos la imagen resultante debe quedar en blanco/negra, y la lista principal debe mostrar **“Capturas bloqueadas”**. Si en el teléfono aparece “Anti-capturas: solo en móvil”, actualiza Expo Go a una versión de SDK 58.
+
 ## Verificación
 
 ```bash
-npm test              # 23 pruebas: RFC 2104/2202, 2898/6070, 4231, 6238, cola de almacenamiento, flujo HTTP y QR de integración
+npm test              # 29 pruebas: RFC 2104/2202, 2898/6070, 4231, 6238, cola de almacenamiento, flujo HTTP, QR de integración y anti-capturas
 npm run typecheck
 npx expo-doctor       # 20/20
 npx expo export --platform android
@@ -102,7 +119,7 @@ La matriz completa de cumplimiento del pliego está en [`CUMPLIMIENTO.md`](CUMPL
 ## Estructura
 
 ```
-src/core/       SHA-1/256/512, HMAC, PBKDF2, Base32, TOTP, AES-256-GCM, riesgo, PIN
+src/core/       SHA-1/256/512, HMAC, PBKDF2, Base32, TOTP, AES-256-GCM, riesgo, PIN, anti-capturas
 src/storage/    secure-store + cifrado local + configuración del servicio
 src/screens/    PIN, desbloqueo, cuentas, escáner QR, alta de cuenta, panel soberano
 src/components/ teclado numérico del PIN y diálogos
@@ -124,4 +141,5 @@ server/*.test.ts prueba end-to-end del servicio
 - La semilla entregada por `/api/enroll` se muestra **una sola vez**; después solo existe cifrada.
 - HTTP se usa solo en desarrollo local. En producción, exige **HTTPS** en un proxy propio y protege el perímetro con WAF/firewall (ver `server/README.md`).
 - `server/.keys/` y `server/.data/` están en `.gitignore`; las claves se crean con permisos `0600`.
+- El bloqueo anti-capturas protege el contenido de Llave, pero no puede evitar que un dispositivo **rooteado/jailbreakeado** o una cámara externa registre lo que muestra la pantalla. Es una capa más, no una garantía absoluta.
 - Si desinstalas la app sin exportar, las semillas se pierden: no hay nube que las recupere. Es una decisión de soberanía, no un olvido.
