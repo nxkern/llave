@@ -7,6 +7,8 @@ export type OtpauthAccount = {
   algorithm: string;
   /** Extensión de Llave: URL del servicio soberano que emitió el QR. */
   serverUrl?: string;
+  /** Extensión de Llave: id de cuenta asignado por ese servicio. */
+  accountId?: string;
 };
 
 function decode(value: string): string {
@@ -37,6 +39,8 @@ export function parseOtpauth(uri: string): OtpauthAccount | null {
   const digits = params.digits ? Number(params.digits) : 6;
   const rawServerUrl = params['x-llave-server'] ?? params['llave_server'];
   const serverUrl = rawServerUrl && /^https?:\/\/[^\s/]+/i.test(rawServerUrl) ? rawServerUrl : undefined;
+  const rawAccountId = params['x-llave-account'];
+  const accountId = rawAccountId && /^[a-f0-9]{24}$/.test(rawAccountId) ? rawAccountId : undefined;
 
   return {
     label: label.includes(':') ? label.slice(label.indexOf(':') + 1).trim() : label.trim(),
@@ -46,5 +50,6 @@ export function parseOtpauth(uri: string): OtpauthAccount | null {
     digits: Number.isInteger(digits) && digits >= 6 && digits <= 8 ? digits : 6,
     algorithm: (params.algorithm || 'SHA1').toUpperCase(),
     serverUrl,
+    accountId,
   };
 }

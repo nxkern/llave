@@ -85,6 +85,7 @@ test('parsea una URI otpauth://', () => {
     digits: 6,
     algorithm: 'SHA1',
     serverUrl: undefined,
+    accountId: undefined,
   });
   assert.equal(parseOtpauth('https://ejemplo.com'), null);
 });
@@ -92,10 +93,12 @@ test('parsea una URI otpauth://', () => {
 test('la URI otpauth puede traer la URL del servicio soberano', () => {
   const parsed = parseOtpauth(
     'otpauth://totp/Llave%20Soberana:Banco?secret=JBSWY3DPEHPK3PXP' +
-      '&issuer=Llave%20Soberana&algorithm=SHA256&x-llave-server=http%3A%2F%2F127.0.0.1%3A8787',
+      '&issuer=Llave%20Soberana&algorithm=SHA256&x-llave-server=http%3A%2F%2F127.0.0.1%3A8787' +
+      '&x-llave-account=3456cb5e37cf9d01d32f7293',
   );
   assert.equal(parsed?.algorithm, 'SHA256');
   assert.equal(parsed?.serverUrl, 'http://127.0.0.1:8787');
+  assert.equal(parsed?.accountId, '3456cb5e37cf9d01d32f7293');
 
   const malicious = parseOtpauth(
     'otpauth://totp/Llave:Banco?secret=JBSWY3DPEHPK3PXP&x-llave-server=javascript%3Aalert(1)',
