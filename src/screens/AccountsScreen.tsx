@@ -3,7 +3,6 @@ import {
   FlatList,
   Modal,
   Pressable,
-  SafeAreaView,
   StyleSheet,
   Text,
   View,
@@ -171,7 +170,7 @@ export default function AccountsScreen({
 
   return (
     <Background>
-      <SafeAreaView style={styles.safe}>
+      <View style={styles.safe}>
         <FlatList
           data={accounts}
           keyExtractor={(item) => item.id}
@@ -419,7 +418,7 @@ export default function AccountsScreen({
             onReset();
           }}
         />
-      </SafeAreaView>
+      </View>
     </Background>
   );
 }

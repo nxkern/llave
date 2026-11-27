@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Platform, Pressable, StyleSheet, Text } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import * as Crypto from 'expo-crypto';
 import * as ScreenCapture from 'expo-screen-capture';
 import AddAccountScreen from './src/screens/AddAccountScreen';
@@ -40,7 +41,7 @@ function describeError(error: unknown): string {
   return String(error);
 }
 
-export default function App() {
+function AppContent() {
   const [phase, setPhase] = useState<Phase>('loading');
   const [bootError, setBootError] = useState<string | null>(null);
   const [bootAttempt, setBootAttempt] = useState(0);
@@ -211,7 +212,7 @@ export default function App() {
 
   if (bootError) {
     return (
-      <View style={styles.loading}>
+      <SafeAreaView style={styles.loading}>
         <StatusBar style="light" />
         <Text style={styles.errorTitle}>No se pudo abrir Llave</Text>
         <Text style={styles.errorMessage}>{bootError}</Text>
@@ -226,16 +227,16 @@ export default function App() {
         >
           <Text style={styles.retryText}>Reintentar</Text>
         </Pressable>
-      </View>
+      </SafeAreaView>
     );
   }
 
   if (phase === 'loading') {
     return (
-      <View style={styles.loading}>
+      <SafeAreaView style={styles.loading}>
         <StatusBar style="light" />
         <ActivityIndicator color={colors.accent} size="large" />
-      </View>
+      </SafeAreaView>
     );
   }
 
@@ -372,3 +373,12 @@ const styles = StyleSheet.create({
   },
   retryText: { color: colors.background, fontWeight: '700' },
 });
+
+/** Provider global: todos los SafeAreaView leen los mismos insets del dispositivo. */
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <AppContent />
+    </SafeAreaProvider>
+  );
+}

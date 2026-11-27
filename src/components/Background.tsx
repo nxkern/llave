@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, gradients } from '../theme';
 
 type Props = { children: ReactNode };
@@ -16,7 +17,7 @@ export default function Background({ children }: Props) {
       />
       <View pointerEvents="none" style={[styles.orb, styles.orbBlue]} />
       <View pointerEvents="none" style={[styles.orb, styles.orbIndigo]} />
-      <View style={styles.content}>{children}</View>
+      <SafeAreaView style={styles.content}>{children}</SafeAreaView>
     </View>
   );
 }
