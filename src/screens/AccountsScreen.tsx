@@ -17,6 +17,8 @@ import Background from '../components/Background';
 import ConfirmDialog from '../components/ConfirmDialog';
 import GradientButton from '../components/GradientButton';
 import { getBiometricsAvailability } from '../core/biometrics';
+import { chipLabel, offsetButtonLabel } from '../core/a11y';
+import { useTypeScale } from '../hooks/useTypeScale';
 import { totp } from '../core/totp';
 import { colors, gradients, issuerTheme, mono, radius, shadow } from '../theme';
 import type { Account, Settings } from '../storage/storage';
@@ -58,6 +60,7 @@ export default function AccountsScreen({
   const [confirmReset, setConfirmReset] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [biometricsAvailable, setBiometricsAvailable] = useState(false);
+  const { t, isLarge } = useTypeScale();
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -150,26 +153,47 @@ export default function AccountsScreen({
         </View>
       </View>
 
-      <View style={styles.securityPill}>
-        <Ionicons name="shield-checkmark" size={13} color={colors.accent} />
-        <Text style={styles.securityText}>Cifrado local · AES-256</Text>
+      <View
+        style={styles.securityPill}
+        accessible
+        accessibilityRole="text"
+        accessibilityLabel="Cifrado local con AES-256"
+      >
+        <Ionicons name="shield-checkmark" size={13} color={colors.accent} accessible={false} />
+        <Text style={[styles.securityText, { fontSize: t(11) }]} maxFontSizeMultiplier={1.3}>
+          Cifrado local · AES-256
+        </Text>
       </View>
 
-      <View style={[styles.securityPill, styles.guardPill]}>
+      <View
+        style={[styles.securityPill, styles.guardPill]}
+        accessible
+        accessibilityRole="text"
+        accessibilityLabel={screenGuardActive ? 'Protección anticapturas activa' : 'Protección anticapturas inactiva'}
+      >
         <Ionicons
           name={screenGuardActive ? 'eye-off-outline' : 'information-circle-outline'}
           size={13}
-          color={screenGuardActive ? colors.accent : colors.faint}
+          color={screenGuardActive ? colors.accent : colors.hintText}
+          accessible={false}
         />
-        <Text style={[styles.securityText, !screenGuardActive && styles.guardInactive]}>
+        <Text
+          style={[styles.securityText, !screenGuardActive && styles.guardInactive, { fontSize: t(11) }]}
+          maxFontSizeMultiplier={1.3}
+        >
           {screenGuardActive ? 'Capturas bloqueadas' : 'Anti-capturas: solo en móvil'}
         </Text>
       </View>
 
       {settings.offsetSec !== 0 && (
-        <View style={styles.offsetBadge}>
-          <Ionicons name="time-outline" size={12} color={colors.warning} />
-          <Text style={styles.offsetText}>
+        <View
+          style={styles.offsetBadge}
+          accessible
+          accessibilityRole="text"
+          accessibilityLabel={`Desfase de reloj: ${settings.offsetSec} segundos`}
+        >
+          <Ionicons name="time-outline" size={12} color={colors.onWarningSoft} accessible={false} />
+          <Text style={[styles.offsetText, { fontSize: t(11.5) }]} maxFontSizeMultiplier={1.3}>
             Reloj ajustado {settings.offsetSec > 0 ? '+' : ''}
             {settings.offsetSec} s
           </Text>
@@ -191,7 +215,9 @@ export default function AccountsScreen({
           <Text style={styles.sectionLabel}>
             {accounts.length} {accounts.length === 1 ? 'cuenta' : 'cuentas'}
           </Text>
-          <Text style={styles.sectionHint}>Toca un código para copiarlo</Text>
+          <Text style={[styles.sectionHint, { fontSize: t(10.5), color: colors.hintText }]} maxFontSizeMultiplier={1.3}>
+            Toca un código para copiarlo
+          </Text>
         </View>
       )}
     </View>
@@ -223,10 +249,10 @@ export default function AccountsScreen({
                       <Ionicons name={brand.icon} size={18} color={colors.onAccent} />
                     </View>
                     <View style={styles.cardInfo}>
-                      <Text style={styles.alias} numberOfLines={1}>
+                      <Text style={[styles.alias, { fontSize: t(16) }]} numberOfLines={isLarge ? 2 : 1} maxFontSizeMultiplier={1.3}>
                         {item.alias}
                       </Text>
-                      <Text style={styles.issuer} numberOfLines={1}>
+                      <Text style={[styles.issuer, { fontSize: t(11.5) }]} numberOfLines={isLarge ? 2 : 1} maxFontSizeMultiplier={1.3}>
                         {item.issuer || brand.label}
                       </Text>
                     </View>
@@ -245,22 +271,26 @@ export default function AccountsScreen({
                   onPress={() => result && copy(item, result.code)}
                   style={({ pressed }) => [styles.codeButton, pressed && styles.codePressed]}
                   accessibilityRole="button"
-                  accessibilityLabel="Copiar código"
+                  accessibilityLabel={settings.hideCodes ? 'Código oculto, tocar para copiar' : 'Copiar código'}
                 >
-                  <Text style={styles.code}>
+                  <Text style={[styles.code, { fontSize: t(40, 1.2) }]} maxFontSizeMultiplier={1.2}>
                     {result
                       ? settings.hideCodes
                         ? '•'.repeat(item.digits)
                         : formatCode(result.code)
                       : '------'}
                   </Text>
-                  <View style={styles.copyRow}>
+                  <View style={styles.copyRow} accessible={false}>
                     <Ionicons
                       name={copied ? 'checkmark-circle' : 'copy-outline'}
                       size={13}
-                      color={copied ? colors.accent : colors.faint}
+                      color={copied ? colors.accent : colors.hintText}
+                      accessible={false}
                     />
-                    <Text style={[styles.copyHint, copied && styles.copyHintDone]}>
+                    <Text
+                      style={[styles.copyHint, copied && styles.copyHintDone, { fontSize: t(10.5), color: copied ? colors.accent : colors.hintText }]}
+                      maxFontSizeMultiplier={1.3}
+                    >
                       {copied ? 'Copiado' : 'Copiar código'}
                     </Text>
                   </View>
@@ -279,18 +309,35 @@ export default function AccountsScreen({
                 </View>
 
                 <View style={styles.metaRow}>
-                  <View style={styles.metaItem}>
-                    <Ionicons name="time-outline" size={12} color={colors.muted} />
-                    <Text style={styles.metaText}>
+                  <View
+                    style={styles.metaItem}
+                    accessible
+                    accessibilityRole="text"
+                    accessibilityLabel={result ? `${Math.ceil(result.remainingMs / 1000)} segundos restantes` : 'Código inválido'}
+                  >
+                    <Ionicons name="time-outline" size={12} color={colors.muted} accessible={false} />
+                    <Text style={[styles.metaText, { fontSize: t(10.5) }]} maxFontSizeMultiplier={1.3}>
                       {result ? `${Math.ceil(result.remainingMs / 1000)} s` : 'inválida'}
                     </Text>
                   </View>
-                  <View style={styles.dotSep} />
-                  <Text style={styles.metaText}>
+                  <View style={styles.dotSep} accessible={false} />
+                  <Text
+                    style={[styles.metaText, { fontSize: t(10.5) }]}
+                    maxFontSizeMultiplier={1.3}
+                    accessibilityRole="text"
+                    accessibilityLabel={`${item.period} segundos, ${item.digits} dígitos`}
+                  >
                     {item.period} s · {item.digits} dígitos
                   </Text>
-                  <View style={styles.algoPill}>
-                    <Text style={styles.algoText}>{item.algorithm}</Text>
+                  <View
+                    style={styles.algoPill}
+                    accessible
+                    accessibilityRole="text"
+                    accessibilityLabel={chipLabel('Algoritmo', item.algorithm)}
+                  >
+                    <Text style={[styles.algoText, { fontSize: t(9), color: colors.onVioletSoft }]} maxFontSizeMultiplier={1.3}>
+                      {item.algorithm}
+                    </Text>
                   </View>
                 </View>
               </View>
@@ -342,18 +389,35 @@ export default function AccountsScreen({
                   Si los códigos no coinciden con los del servicio, corrige aquí la diferencia.
                 </Text>
                 <View style={styles.offsetRow}>
-                  <Pressable onPress={() => changeOffset(-5)} style={styles.offsetButton}>
-                    <Ionicons name="remove" size={18} color={colors.text} />
+                  <Pressable
+                    onPress={() => changeOffset(-5)}
+                    style={styles.offsetButton}
+                    accessibilityRole="button"
+                    accessibilityLabel={offsetButtonLabel(-5)}
+                    hitSlop={8}
+                  >
+                    <Ionicons name="remove" size={Math.round(t(18))} color={colors.text} accessible={false} />
                   </Pressable>
-                  <View style={styles.offsetValueWrap}>
-                    <Text style={styles.offsetValue}>
+                  <View
+                    style={styles.offsetValueWrap}
+                    accessible
+                    accessibilityRole="text"
+                    accessibilityLabel={`Desfase ${settings.offsetSec > 0 ? 'más' : settings.offsetSec < 0 ? 'menos' : ''} ${Math.abs(settings.offsetSec)} segundos`.replace(/\s+/g, ' ').trim()}
+                  >
+                    <Text style={[styles.offsetValue, { fontSize: t(20) }]} maxFontSizeMultiplier={1.3}>
                       {settings.offsetSec > 0 ? '+' : ''}
                       {settings.offsetSec} s
                     </Text>
-                    <Text style={styles.offsetUnit}>desfase</Text>
+                    <Text style={[styles.offsetUnit, { fontSize: t(9.5), color: colors.hintText }]} maxFontSizeMultiplier={1.3}>desfase</Text>
                   </View>
-                  <Pressable onPress={() => changeOffset(5)} style={styles.offsetButton}>
-                    <Ionicons name="add" size={18} color={colors.text} />
+                  <Pressable
+                    onPress={() => changeOffset(5)}
+                    style={styles.offsetButton}
+                    accessibilityRole="button"
+                    accessibilityLabel={offsetButtonLabel(5)}
+                    hitSlop={8}
+                  >
+                    <Ionicons name="add" size={Math.round(t(18))} color={colors.text} accessible={false} />
                   </Pressable>
                 </View>
               </View>
@@ -550,7 +614,7 @@ const styles = StyleSheet.create({
   },
   securityText: { color: colors.accent, fontSize: 11, fontWeight: '700' },
   guardPill: { marginTop: 8, backgroundColor: colors.surfaceLight },
-  guardInactive: { color: colors.faint },
+  guardInactive: { color: colors.hintText },
   offsetBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -562,7 +626,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: 'rgba(251,191,36,0.10)',
   },
-  offsetText: { color: colors.warning, fontSize: 11.5 },
+  offsetText: { color: colors.onWarningSoft, fontSize: 11.5 },
   sectionRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -577,7 +641,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
-  sectionHint: { color: colors.faint, fontSize: 10.5 },
+  sectionHint: { color: colors.hintText, fontSize: 10.5 },
   empty: {
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -638,7 +702,7 @@ const styles = StyleSheet.create({
     fontFamily: mono,
   },
   copyRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 },
-  copyHint: { color: colors.faint, fontSize: 10.5 },
+  copyHint: { color: colors.hintText, fontSize: 10.5 },
   copyHintDone: { color: colors.accent, fontWeight: '700' },
   track: {
     height: 4,
@@ -658,7 +722,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.violetSoft,
   },
-  algoText: { color: colors.violet, fontSize: 9, fontWeight: '800', letterSpacing: 0.5 },
+  algoText: { color: colors.onVioletSoft, fontSize: 9, fontWeight: '800', letterSpacing: 0.5 },
   addButton: { position: 'absolute', left: 20, right: 20, bottom: 22 },
   pressed: { opacity: 0.6 },
   backdrop: { flex: 1, backgroundColor: 'rgba(2,5,12,0.72)', justifyContent: 'flex-end' },
@@ -716,8 +780,10 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   offsetButton: {
-    width: 42,
-    height: 42,
+    minWidth: 44,
+    minHeight: 44,
+    width: 44,
+    height: 44,
     borderRadius: 14,
     backgroundColor: colors.surfaceLight,
     borderWidth: 1,
@@ -727,7 +793,7 @@ const styles = StyleSheet.create({
   },
   offsetValueWrap: { alignItems: 'center' },
   offsetValue: { color: colors.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.4 },
-  offsetUnit: { color: colors.faint, fontSize: 9.5, letterSpacing: 0.8, textTransform: 'uppercase' },
+  offsetUnit: { color: colors.hintText, fontSize: 9.5, letterSpacing: 0.8, textTransform: 'uppercase' },
   sheetList: { marginTop: 14 },
   sheetItem: {
     flexDirection: 'row',
