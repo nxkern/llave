@@ -1,6 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  FlatList, Modal, Platform, Pressable, StyleSheet, Switch, Text, View, } from 'react-native';
+  FlatList,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -362,7 +371,12 @@ export default function AccountsScreen({
               onPress={() => setShowSettings(false)}
               accessibilityLabel="Cerrar ajustes"
             />
-            <View style={styles.sheet} accessibilityLabel="Ajustes">
+            <ScrollView
+              style={styles.sheet}
+              contentContainerStyle={styles.sheetContent}
+              showsVerticalScrollIndicator={false}
+              accessibilityLabel="Ajustes"
+            >
               <View style={styles.handle} />
               <View style={styles.sheetHeader}>
                 <Text style={styles.sheetTitle}>Ajustes</Text>
@@ -575,7 +589,7 @@ export default function AccountsScreen({
                   </Text>
                 </Pressable>
               </View>
-            </View>
+            </ScrollView>
           </View>
         </Modal>
 
@@ -767,9 +781,11 @@ const makeStyles = (colors: ColorTokens) =>
       borderTopRightRadius: radius.xl,
       borderWidth: 1,
       borderColor: colors.border,
-      paddingHorizontal: 20,
-      paddingBottom: 30,
+      // flexGrow: 0 evita que ocupe toda la pantalla; el tope lo hace escrollable.
+      flexGrow: 0,
+      maxHeight: '92%',
     },
+    sheetContent: { paddingHorizontal: 20, paddingBottom: 30 },
     handle: {
       width: 38,
       height: 4,
