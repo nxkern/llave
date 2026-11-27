@@ -63,6 +63,7 @@ export default function AccountsScreen({
   const [now, setNow] = useState(Date.now());
   const [showSettings, setShowSettings] = useState(false);
   const sheetEnter = useEnterAnimation(showSettings);
+  const headerEnter = useEnterAnimation(true);
   const [pendingDelete, setPendingDelete] = useState<Account | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -129,7 +130,7 @@ export default function AccountsScreen({
   };
 
   const header = (
-    <View style={styles.header}>
+    <Animated.View style={[styles.header, headerEnter]}>
       <View style={styles.headerTop}>
         <View style={styles.headerText}>
           <Text style={styles.eyebrow}>LLAVE · TOTP</Text>
@@ -227,7 +228,7 @@ export default function AccountsScreen({
           </Text>
         </View>
       )}
-    </View>
+    </Animated.View>
   );
 
   return (
