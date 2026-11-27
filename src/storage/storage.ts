@@ -36,6 +36,8 @@ export type Settings = {
   lockedUntil: number;
   /** Desbloqueo rápido con biometría; el PIN sigue siendo el respaldo. */
   biometricsEnabled: boolean;
+  /** Oculta visualmente los códigos para evitar miradas laterales. */
+  hideCodes: boolean;
 };
 
 const KEYS = {
@@ -51,6 +53,7 @@ export const DEFAULT_SETTINGS: Settings = {
   failedAttempts: 0,
   lockedUntil: 0,
   biometricsEnabled: false,
+  hideCodes: false,
 };
 
 const OPTIONS = {
