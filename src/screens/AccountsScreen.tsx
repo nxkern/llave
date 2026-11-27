@@ -21,6 +21,7 @@ import type { Account, Settings } from '../storage/storage';
 type Props = {
   accounts: Account[];
   settings: Settings;
+  screenGuardActive: boolean;
   onSettingsChange: (settings: Settings) => void;
   onAdd: () => void;
   onDelete: (id: string) => void;
@@ -39,6 +40,7 @@ function formatCode(code: string): string {
 export default function AccountsScreen({
   accounts,
   settings,
+  screenGuardActive,
   onSettingsChange,
   onAdd,
   onDelete,
@@ -123,6 +125,17 @@ export default function AccountsScreen({
       <View style={styles.securityPill}>
         <Ionicons name="shield-checkmark" size={13} color={colors.accent} />
         <Text style={styles.securityText}>Cifrado local · AES-256</Text>
+      </View>
+
+      <View style={[styles.securityPill, styles.guardPill]}>
+        <Ionicons
+          name={screenGuardActive ? 'eye-off-outline' : 'information-circle-outline'}
+          size={13}
+          color={screenGuardActive ? colors.accent : colors.faint}
+        />
+        <Text style={[styles.securityText, !screenGuardActive && styles.guardInactive]}>
+          {screenGuardActive ? 'Capturas bloqueadas' : 'Anti-capturas: solo en móvil'}
+        </Text>
       </View>
 
       {settings.offsetSec !== 0 && (
@@ -433,6 +446,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accentSoft,
   },
   securityText: { color: colors.accent, fontSize: 11, fontWeight: '700' },
+  guardPill: { marginTop: 8, backgroundColor: colors.surfaceLight },
+  guardInactive: { color: colors.faint },
   offsetBadge: {
     flexDirection: 'row',
     alignItems: 'center',

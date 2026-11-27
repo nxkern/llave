@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as Crypto from 'expo-crypto';
+import * as ScreenCapture from 'expo-screen-capture';
 import AddAccountScreen from './src/screens/AddAccountScreen';
 import AccountsScreen from './src/screens/AccountsScreen';
 import ServiceScreen from './src/screens/ServiceScreen';
@@ -10,6 +11,7 @@ import SetupScreen from './src/screens/SetupScreen';
 import UnlockScreen from './src/screens/UnlockScreen';
 import type { PinRecord } from './src/core/auth';
 import { parseOtpauth } from './src/core/otpauth';
+import { activateScreenGuard } from './src/core/screenGuard';
 import {
   clearAll,
   DEFAULT_SETTINGS,
@@ -46,6 +48,18 @@ export default function App() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [serviceConfig, setServiceConfig] = useState<ServiceConfig | null>(null);
   const [pendingUri, setPendingUri] = useState('');
+  const [screenGuardActive, setScreenGuardActive] = useState(false);
+
+  // Protección anti-capturas durante toda la sesión, incluida la pantalla del PIN.
+  useEffect(() => {
+    let mounted = true;
+    void activateScreenGuard(Platform.OS, ScreenCapture).then((active) => {
+      if (mounted) setScreenGuardActive(active);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -283,6 +297,7 @@ export default function App() {
       <AccountsScreen
         accounts={accounts}
         settings={settings}
+        screenGuardActive={screenGuardActive}
         onSettingsChange={updateSettings}
         onAdd={startScan}
         onDelete={deleteAccount}
