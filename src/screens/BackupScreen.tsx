@@ -24,6 +24,7 @@ import {
 } from '../core/backup';
 import type { Account, ServiceConfig } from '../storage/storage';
 import { canWriteBackupFiles, pickBackupText, writeAndShareBackup } from '../storage/backupFile';
+import { downloadBackupFromVault, uploadBackupToVault } from '../storage/backupVault';
 import { colors, mono, radius, spacing } from '../theme';
 
 type Props = {
@@ -153,7 +154,42 @@ export default function BackupScreen({
     }
   };
 
+  const handleVaultUpload = async () => {
+    if (!serviceConfig || !exportedText) return;
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const stored = await uploadBackupToVault(serviceConfig, exportedText);
+      setMessage(
+        `Respaldo guardado en la bóveda soberana (${stored.size} bytes). Sigue necesitando tu PIN para abrirlo.`,
+      );
+    } catch (caught) {
+      setError(describeBackupError(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleVaultDownload = async () => {
+    if (!serviceConfig) return;
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const stored = await downloadBackupFromVault(serviceConfig);
+      setImportText(stored.backup);
+      setMessage('Respaldo bajado de la bóveda. Introduce el PIN con el que se creó.');
+    } catch (caught) {
+      setError(describeBackupError(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const canShare = Platform.OS !== 'web';
+  const vaultReady = Boolean(serviceConfig?.url && serviceConfig.accountId && serviceConfig.deviceId);
+  const vaultAuthorized = vaultReady && Boolean(serviceConfig?.backupToken);
 
   return (
     <Background>
@@ -204,13 +240,29 @@ export default function BackupScreen({
           </View>
           <Text style={styles.cardText}>
             PBKDF2-HMAC-SHA1 con sal aleatoria y 100 000 iteraciones deriva una clave AES-256-GCM.
-            El PIN nunca se guarda en el archivo, y el JWT del servicio queda fuera.
+            El PIN nunca se guarda en el archivo, y el JWT del servicio queda fuera. Si lo subes a
+            la bóveda soberana, el servidor guarda ese mismo JSON cifrado sin poder leerlo.
           </Text>
         </View>
 
         {mode === 'import' ? (
           <View style={styles.card}>
             <Text style={styles.cardLabel}>ARCHIVO DE RESPALDO</Text>
+            {vaultAuthorized ? (
+              <GradientButton
+                label="Bajar de la bóveda soberana"
+                icon="download-outline"
+                variant="ghost"
+                onPress={() => void handleVaultDownload()}
+                disabled={busy}
+                style={styles.action}
+              />
+            ) : null}
+            {vaultReady && !vaultAuthorized ? (
+              <Text style={styles.hint}>
+                Configura el token de bóveda en Servicio soberano para descargar respaldos.
+              </Text>
+            ) : null}
             {canShare ? (
               <GradientButton
                 label="Elegir archivo .json"
@@ -282,6 +334,21 @@ export default function BackupScreen({
               onPress={() => void Clipboard.setStringAsync(exportedText)}
               style={styles.action}
             />
+            {vaultAuthorized ? (
+              <GradientButton
+                label="Subir a la bóveda soberana"
+                icon="cloud-upload-outline"
+                variant="ghost"
+                onPress={() => void handleVaultUpload()}
+                disabled={busy}
+                style={styles.action}
+              />
+            ) : null}
+            {vaultReady && !vaultAuthorized ? (
+              <Text style={styles.hint}>
+                Configura el token de bóveda en Servicio soberano para subir respaldos.
+              </Text>
+            ) : null}
           </View>
         ) : null}
       </ScrollView>
