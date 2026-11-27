@@ -211,7 +211,10 @@ function AppContent({ onThemeModeChange }: { onThemeModeChange: (mode: ThemeMode
   const resetEverything = async () => {
     await clearAll();
     setPinRecord(null);
-    setSettings(DEFAULT_SETTINGS);
+    // El tema es una preferencia visual, no un secreto: se conserva tras el borrado.
+    const resetSettings: Settings = { ...DEFAULT_SETTINGS, themeMode: settings.themeMode };
+    setSettings(resetSettings);
+    void saveSettings(resetSettings);
     setAccounts([]);
     setServiceConfig(null);
     setSetupMode('create');
