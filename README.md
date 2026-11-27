@@ -12,6 +12,7 @@ Teléfono (Expo / React Native)        Servidor propio (Node)
 │ PIN PBKDF2 + bloqueo       │        │ /api/enroll  → semilla      │
 │ TOTP SHA-1/256/512 offline │  HTTP  │ /api/verify  → JWT Ed25519  │
 │ AES-256-GCM en reposo      │◄──────►│ /api/session → validar JWT  │
+│ Respaldo cifrado con PIN   │        │ /api/backup → bóveda opaca  │
 │ Escáner QR (expo-camera)   │        │ /api/integrations/enroll    │
 │ Panel "Servicio soberano"  │        │ /api/audit   → seudonimizado│
 └────────────────────────────┘        └─────────────────────────────┘
@@ -26,6 +27,7 @@ La app genera códigos **offline**, y opcionalmente los valida contra el servido
 - **Semillas CSPRNG** de 20/32/64 bytes según SHA-1/SHA-256/SHA-512 (`expo-crypto` en móvil, `node:crypto` en servidor).
 - **Cifrado en reposo** AES-256-GCM sobre el almacén seguro del sistema (Keychain / keystore). Web usa `localStorage` **solo para pruebas**.
 - **Escáner QR**: la pantalla “+” lee `otpauth://` con la cámara (`expo-camera`); si el QR viene de `/api/integrations/enroll`, configura automáticamente la URL y el `accountId` del servicio. Hay un campo manual como respaldo para web o sin cámara.
+- **Respaldo cifrado con PIN**: exporta e importa todas las cuentas en un JSON versionado; la clave AES-256-GCM se deriva del PIN con PBKDF2-HMAC-SHA1 y sal aleatoria. Opcionalmente el mismo blob se guarda en una bóveda on-prem: el servidor nunca recibe el PIN ni puede leer las semillas.
 - **Servicio soberano**: inscripción, verificación, JWT EdDSA con claves locales, anti-replay, rate limiting, auditoría anonimizada e IA de riesgo.
 - **Corrección de deriva**: el servidor devuelve `driftSteps` y la app ajusta el reloj automáticamente.
 - **Anti-capturas**: al abrir la app se activa `FLAG_SECURE` en Android y el bloqueo de capturas/grabaciones en iOS 13+, más un desenfoque del app switcher en iOS. La pantalla principal muestra el estado real de la protección. En web el navegador no ofrece esta API y la app lo indica.
@@ -47,6 +49,8 @@ La app genera códigos **offline**, y opcionalmente los valida contra el servido
 npm install
 npm run server:keys     # opcional: claves locales AES-256 + Ed25519
 npm run server          # http://0.0.0.0:8787
+# Opcional: habilita la bóveda de respaldos con un token propio
+BACKUP_TOKEN=cambia-este-secreto npm run server
 ```
 
 Ver detalle de API, variables de entorno y despliegue en [`server/README.md`](server/README.md).
@@ -104,10 +108,20 @@ adb shell input keyevent 120   # intenta tomar captura
 
 En iOS Simulator usa **Device → Trigger Screenshot**. En ambos casos la imagen resultante debe quedar en blanco/negra, y la lista principal debe mostrar **“Capturas bloqueadas”**. Si en el teléfono aparece “Anti-capturas: solo en móvil”, actualiza Expo Go a una versión de SDK 58.
 
+### Respaldo cifrado y bóveda soberana
+
+En **Ajustes → Respaldo cifrado**:
+
+1. **Exportar**: escribe tu PIN actual. Se genera `llave-backup` v1 con sal de 16 bytes, 100 000 iteraciones PBKDF2-HMAC-SHA1 y AES-256-GCM; el JWT del servicio queda fuera. En móvil se abre el menú para compartir el `.json`; en web se muestra el texto para copiar.
+2. **Bóveda opcional**: en **Servicio soberano** guarda el `BACKUP_TOKEN` (o el `ADMIN_TOKEN`) y pulsa **Subir a la bóveda soberana**. El servidor guarda el blob tal cual; la clave de la bóveda depende del `accountId`, no del `deviceId`, así que sobrevive a una reinstalación.
+3. **Restaurar**: tras reinstalar, elige **Importar**, pulsa **Bajar de la bóveda soberana** (o selecciona/pega el archivo) y escribe el PIN con el que se creó. Las cuentas se fusionan por `id`: las que ya existen no se sobrescriben.
+
+El PIN nunca se envía ni se guarda en el archivo. Un PIN erróneo y un archivo modificado producen el mismo error, para no filtrar cuál falló. La bóveda no sustituye al token: quien tenga el token puede reemplazar el blob cifrado, así que guárdalo como un secreto de administración y protege el endpoint con HTTPS.
+
 ## Verificación
 
 ```bash
-npm test              # 29 pruebas: RFC 2104/2202, 2898/6070, 4231, 6238, cola de almacenamiento, flujo HTTP, QR de integración y anti-capturas
+npm test              # 37 pruebas: RFC 2104/2202, 2898/6070, 4231, 6238, cola de almacenamiento, flujo HTTP, QR, anti-capturas, respaldo y bóveda
 npm run typecheck
 npx expo-doctor       # 20/20
 npx expo export --platform android
@@ -119,11 +133,11 @@ La matriz completa de cumplimiento del pliego está en [`CUMPLIMIENTO.md`](CUMPL
 ## Estructura
 
 ```
-src/core/       SHA-1/256/512, HMAC, PBKDF2, Base32, TOTP, AES-256-GCM, riesgo, PIN, anti-capturas
-src/storage/    secure-store + cifrado local + configuración del servicio
-src/screens/    PIN, desbloqueo, cuentas, escáner QR, alta de cuenta, panel soberano
+src/core/       SHA-1/256/512, HMAC, PBKDF2, Base32, TOTP, AES-256-GCM, riesgo, PIN, anti-capturas, respaldo
+src/storage/    secure-store + cifrado local + configuración del servicio + archivos y bóveda de respaldos
+src/screens/    PIN, desbloqueo, cuentas, escáner QR, alta de cuenta, panel soberano, respaldo
 src/components/ teclado numérico del PIN y diálogos
-server/         servicio on-prem: JWT, replay, rate limit, auditoría, IA y QR SVG
+server/         servicio on-prem: JWT, replay, rate limit, auditoría, IA, QR SVG y bóveda cifrada
 test/           pruebas de núcleo y criptografía
 server/*.test.ts prueba end-to-end del servicio
 ```
@@ -142,4 +156,4 @@ server/*.test.ts prueba end-to-end del servicio
 - HTTP se usa solo en desarrollo local. En producción, exige **HTTPS** en un proxy propio y protege el perímetro con WAF/firewall (ver `server/README.md`).
 - `server/.keys/` y `server/.data/` están en `.gitignore`; las claves se crean con permisos `0600`.
 - El bloqueo anti-capturas protege el contenido de Llave, pero no puede evitar que un dispositivo **rooteado/jailbreakeado** o una cámara externa registre lo que muestra la pantalla. Es una capa más, no una garantía absoluta.
-- Si desinstalas la app sin exportar, las semillas se pierden: no hay nube que las recupere. Es una decisión de soberanía, no un olvido.
+- Si desinstalas la app sin exportar ni subir el respaldo cifrado, las semillas se pierden: no hay recuperación automática. Es una decisión de soberanía, no un olvido. Con el respaldo y su PIN, la restauración es local o desde la bóveda propia.
