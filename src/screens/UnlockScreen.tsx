@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import * as LocalAuthentication from 'expo-local-authentication';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import Background from '../components/Background';
 import ConfirmDialog from '../components/ConfirmDialog';
 import PinPad from '../components/PinPad';
+import { authenticateBiometrics, getBiometricsAvailability } from '../core/biometrics';
 import { lockDurationForAttempt, verifyPin, type PinRecord } from '../core/auth';
 import { colors, gradients, radius, shadow } from '../theme';
 import type { Settings } from '../storage/storage';
@@ -27,8 +29,11 @@ export default function UnlockScreen({
   const [pin, setPin] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [bioBusy, setBioBusy] = useState(false);
+  const [bioAvailable, setBioAvailable] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [confirmReset, setConfirmReset] = useState(false);
+  const autoBioTried = useRef(false);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -38,6 +43,36 @@ export default function UnlockScreen({
   const remainingLockMs = Math.max(0, settings.lockedUntil - now);
   const secondsLeft = Math.ceil(remainingLockMs / 1000);
   const locked = remainingLockMs > 0;
+
+  useEffect(() => {
+    let mounted = true;
+    if (!settings.biometricsEnabled) {
+      setBioAvailable(false);
+      return () => {
+        mounted = false;
+      };
+    }
+    void getBiometricsAvailability(Platform.OS, LocalAuthentication).then((result) => {
+      if (mounted) setBioAvailable(result.available);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [settings.biometricsEnabled]);
+
+  const tryBiometrics = useCallback(async () => {
+    if (!settings.biometricsEnabled || !bioAvailable || locked || busy || bioBusy) return;
+    setBioBusy(true);
+    const ok = await authenticateBiometrics(Platform.OS, LocalAuthentication, 'Desbloquear Llave');
+    setBioBusy(false);
+    if (ok) onSuccess();
+  }, [bioAvailable, bioBusy, busy, locked, onSuccess, settings.biometricsEnabled]);
+
+  useEffect(() => {
+    if (!settings.biometricsEnabled || !bioAvailable || locked || autoBioTried.current) return;
+    autoBioTried.current = true;
+    void tryBiometrics();
+  }, [bioAvailable, locked, settings.biometricsEnabled, tryBiometrics]);
 
   const submit = () => {
     if (locked) return;
@@ -114,6 +149,19 @@ export default function UnlockScreen({
           submitLabel="Desbloquear"
         />
 
+        {settings.biometricsEnabled && bioAvailable && !locked ? (
+          <Pressable
+            style={({ pressed }) => [styles.bioButton, pressed && styles.bioPressed]}
+            onPress={() => void tryBiometrics()}
+            disabled={bioBusy || busy}
+            accessibilityRole="button"
+            accessibilityLabel="Desbloquear con biometría"
+          >
+            <Ionicons name="finger-print-outline" size={16} color={colors.accent} />
+            <Text style={styles.bioText}>{bioBusy ? 'Verificando...' : 'Usar biometría'}</Text>
+          </Pressable>
+        ) : null}
+
         <Pressable onPress={reset} style={styles.reset}>
           <Ionicons name="trash-outline" size={14} color={colors.faint} />
           <Text style={styles.resetText}>Borrar datos y empezar de nuevo</Text>
@@ -182,6 +230,20 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   lockText: { color: colors.warning, fontSize: 12.5, fontWeight: '700' },
+  bioButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 18,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: 'rgba(76,141,255,0.28)',
+    backgroundColor: colors.accentSoft,
+  },
+  bioPressed: { opacity: 0.7 },
+  bioText: { color: colors.accent, fontSize: 12.5, fontWeight: '700' },
   reset: {
     flexDirection: 'row',
     alignItems: 'center',
