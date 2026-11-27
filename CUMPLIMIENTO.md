@@ -47,7 +47,7 @@ Versión del proyecto: 1.0.1 · Pliego: Comité Organizador – Mincyt
 | # | Ítem | Estado | Evidencia |
 |---|---|---|---|
 | 18 | IA sin telemetría | ✅ | El modelo corre en el servidor propio; no envía datos a ningún proveedor |
-| 19 | Doble capa de cifrado en reposo | ✅ | AES-256-GCM de la app sobre el almacén seguro del sistema, más respaldo cifrado versionado y bóveda on-prem opaca |
+| 19 | Doble capa de cifrado en reposo | ✅ | AES-256-GCM de la app sobre el almacén seguro del sistema, más respaldo cifrado versionado y bóveda on-prem opaca; PBKDF2 asíncrono con barra de progreso, manejo de errores y cerrojo que impide superponer exportaciones |
 | 20 | Bucle de corrección de reloj | ✅ | Servidor detecta deriva y app la aplica automáticamente |
 
 ## 6. Diseño y experiencia de usuario (4/4)
@@ -65,7 +65,7 @@ Versión del proyecto: 1.0.1 · Pliego: Comité Organizador – Mincyt
 |---|---|---|---|
 | 25 | Documentación funcional | ✅ | `README.md`, `server/README.md`, este documento |
 | 26 | Guion de demostración | ✅ | Sección "Demo sugerida" más abajo |
-| 27 | Verificación reproducible | ✅ | `npm test` (50 pruebas) y `npm run typecheck`; además el panel incluye un diagnóstico RFC 6238 en el propio dispositivo |
+| 27 | Verificación reproducible | ✅ | `npm test` (58 pruebas) y `npm run typecheck`; además el panel incluye un diagnóstico RFC 6238 en el propio dispositivo |
 
 ## Requisitos transversales del pliego
 
@@ -74,7 +74,7 @@ Versión del proyecto: 1.0.1 · Pliego: Comité Organizador – Mincyt
 | CSPRNG para semillas | ✅ | `expo-crypto` en app; `node:crypto` en servidor; 20/32/64 bytes según SHA-1/256/512 |
 | Análisis heurístico local de intentos anómalos | ✅ | Ráfagas, horario, dispositivo nuevo, orígenes distintos, deriva |
 | Cifrado AES-256 en reposo | ✅ | AES-256-GCM con IV aleatorio y clave local de 32 bytes |
-| Respaldo cifrado con PIN | ✅ | `llave-backup` v1, PBKDF2-HMAC-SHA1 con sal y 100 000 iteraciones, AES-GCM; exportar/importar en la app y bóveda opcional en el servidor |
+| Respaldo cifrado con PIN | ✅ | `llave-backup` v1, PBKDF2-HMAC-SHA1 con sal y 100 000 iteraciones, AES-GCM; exportar/importar en la app con progreso visible, interfaz bloqueada y cerrojo anti doble tap; bóveda opcional en el servidor |
 | Identificación visual del emisor | ✅ | `src/theme.ts` expone un mapa local con bancos venezolanos y plataformas globales con 2FA; color/glifo incluido en Ionicons por `issuer` o alias, sin fetch ni logos remotos; útil también en modo solo app |
 | Anti-capturas en el dispositivo | ✅ | `expo-screen-capture`: `FLAG_SECURE` en Android, bloqueo en iOS 13+ y desenfoque del app switcher; indicador de estado en la pantalla principal |
 | Replay attacks | ✅ | Bloqueo del paso ya consumido dentro de la ventana |
@@ -107,7 +107,7 @@ Versión del proyecto: 1.0.1 · Pliego: Comité Organizador – Mincyt
 ## Comandos de verificación
 
 ```bash
-npm test              # 50 pruebas, incluye flujo HTTP, QR, anti-capturas, respaldo, bóveda, issuers globales, cola de almacenamiento, biometría y accesibilidad
+npm test              # 58 pruebas, incluye flujo HTTP, QR, anti-capturas, respaldo asíncrono, bóveda, issuers globales, cola de almacenamiento, biometría, accesibilidad y cerrojo anti doble tap
 npm run typecheck
 npm run server:keys   # claves locales AES-256 y Ed25519
 npm run server        # servicio on-prem

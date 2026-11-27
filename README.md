@@ -27,7 +27,7 @@ La app genera códigos **offline**, y opcionalmente los valida contra el servido
 - **Semillas CSPRNG** de 20/32/64 bytes según SHA-1/SHA-256/SHA-512 (`expo-crypto` en móvil, `node:crypto` en servidor).
 - **Cifrado en reposo** AES-256-GCM sobre el almacén seguro del sistema (Keychain / keystore). Web usa `localStorage` **solo para pruebas**.
 - **Escáner QR**: la pantalla “+” lee `otpauth://` con la cámara (`expo-camera`); si el QR viene de `/api/integrations/enroll`, configura automáticamente la URL y el `accountId` del servicio. Hay un campo manual como respaldo para web o sin cámara.
-- **Respaldo cifrado con PIN**: exporta e importa todas las cuentas en un JSON versionado; la clave AES-256-GCM se deriva del PIN con PBKDF2-HMAC-SHA1 y sal aleatoria. Opcionalmente el mismo blob se guarda en una bóveda on-prem: el servidor nunca recibe el PIN ni puede leer las semillas.
+- **Respaldo cifrado con PIN**: exporta e importa todas las cuentas en un JSON versionado; la clave AES-256-GCM se deriva del PIN con PBKDF2-HMAC-SHA1 y sal aleatoria. La derivación de 100 000 iteraciones cede turnos al event loop y muestra una barra de progreso que bloquea toda la interfaz, así un doble tap no puede superponer dos exportaciones. Opcionalmente el mismo blob se guarda en una bóveda on-prem: el servidor nunca recibe el PIN ni puede leer las semillas.
 - **Iconos y colores por emisor**: mapa local en `src/theme.ts` con bancos venezolanos (Banesco, Banco de Venezuela, Bancamiga, Banco del Tesoro, BNC, BIC y Mercado Pago) y plataformas globales con 2FA (GitHub, GitLab, Discord, Google, Microsoft, Apple, Amazon, Meta, X, Slack, Dropbox, PayPal, Cloudflare, Steam, Figma, Notion, Vercel y otras). Usa glifos incluidos en Ionicons y colores constantes: sin descargar logos ni hacer `fetch` externo. El `issuer` conocido gana sobre el alias; si no está en el mapa se usa el alias y, si tampoco, un tema neutro. Funciona igual usando **solo la app**, sin servidor: se pueden pegar URIs `otpauth://` y exportar/importar el respaldo cifrado por PIN offline.
 - **Servicio soberano**: inscripción, verificación, JWT EdDSA con claves locales, anti-replay, rate limiting, auditoría anonimizada e IA de riesgo.
 - **Corrección de deriva**: el servidor devuelve `driftSteps` y la app ajusta el reloj automáticamente.
@@ -119,7 +119,7 @@ En iOS Simulator usa **Device → Trigger Screenshot**. En ambos casos la imagen
 
 En **Ajustes → Respaldo cifrado**:
 
-1. **Exportar**: escribe tu PIN actual. Se genera `llave-backup` v1 con sal de 16 bytes, 100 000 iteraciones PBKDF2-HMAC-SHA1 y AES-256-GCM; el JWT del servicio queda fuera. En móvil se abre el menú para compartir el `.json`; en web se muestra el texto para copiar.
+1. **Exportar**: escribe tu PIN actual. Se genera `llave-backup` v1 con sal de 16 bytes, 100 000 iteraciones PBKDF2-HMAC-SHA1 y AES-256-GCM; el JWT del servicio queda fuera. Verás una barra de progreso y la pantalla quedará bloqueada mientras se deriva la clave; si algo falla, se muestra el error y puedes reintentar sin que quede una operación a medias. En móvil se abre el menú para compartir el `.json`; en web se muestra el texto para copiar.
 2. **Bóveda opcional**: en **Servicio soberano** guarda el `BACKUP_TOKEN` (o el `ADMIN_TOKEN`) y pulsa **Subir a la bóveda soberana**. El servidor guarda el blob tal cual; la clave de la bóveda depende del `accountId`, no del `deviceId`, así que sobrevive a una reinstalación.
 3. **Restaurar**: tras reinstalar, elige **Importar**, pulsa **Bajar de la bóveda soberana** (o selecciona/pega el archivo) y escribe el PIN con el que se creó. Las cuentas se fusionan por `id`: las que ya existen no se sobrescriben.
 
@@ -128,7 +128,7 @@ El PIN nunca se envía ni se guarda en el archivo. Un PIN erróneo y un archivo 
 ## Verificación
 
 ```bash
-npm test              # 50 pruebas: RFC 2104/2202, 2898/6070, 4231, 6238, cola, flujo HTTP, QR, anti-capturas, respaldo, bóveda, issuers, biometría y accesibilidad
+npm test              # 58 pruebas: RFC 2104/2202, 2898/6070, 4231, 6238, cola, flujo HTTP, QR, anti-capturas, respaldo asíncrono, bóveda, issuers, biometría, accesibilidad y cerrojo contra doble tap
 npm run typecheck
 npx expo-doctor       # 20/20
 npx expo export --platform android
