@@ -49,12 +49,12 @@ La app genera códigos **offline**, y opcionalmente los valida contra el servido
 
 **Limitaciones y módulos fuera de alcance:** la versión web es solo entorno de prueba (`localStorage`, sin secretos reales); HTTP se usa únicamente en desarrollo y producción exige HTTPS con WAF; no hay recuperación automática si se desinstala la app sin exportar el respaldo; las anti-capturas no protegen contra dispositivos rooteados ni cámaras externas; no hay integración con Google Authenticator, Authy, SMS ni nubes de terceros.
 
-## Requisitos
+## Requerimientos del sistema
 
-- Node 20+ y npm.
-- Expo Go **actualizado** (compatible con Expo SDK 58), emulador Android o simulador iOS.
-- Teléfono y computadora en la misma Wi-Fi, o modo túnel.
-- Permiso de cámara en Expo Go para el escáner de QR (opcional; existe entrada manual).
+- **Lenguaje y runtime:** Node.js 20+ y npm para el servidor y las herramientas; TypeScript 6.0, Expo SDK 58 y React Native 0.88.1 para la app.
+- **Dispositivo:** Expo Go **actualizado**, emulador Android o simulador iOS; teléfono y computadora en la misma Wi-Fi o modo túnel. Permiso de cámara en Expo Go para el escáner QR (opcional; existe entrada manual).
+- **Base de datos y contenedores:** ninguno. El estado cifrado y la auditoría se guardan en archivos locales bajo `server/.data`, y las claves en `server/.keys` con permisos `0600` y excluidas de Git. No se usa Docker ni servicio de base de datos externo.
+- **Dependencias externas:** bibliotecas abiertas que viajan dentro de la app (`@noble/hashes`, `@noble/ciphers` y módulos `expo-*`). No hay API externa: ni para generar códigos, cifrar, reconocer emisores ni guardar respaldos.
 
 ## Ejecutar
 
