@@ -13,6 +13,8 @@ import * as Crypto from 'expo-crypto';
 import { Ionicons } from '@expo/vector-icons';
 import Background from '../components/Background';
 import GradientButton from '../components/GradientButton';
+import { chipLabel } from '../core/a11y';
+import { useTypeScale } from '../hooks/useTypeScale';
 import { parseOtpauth } from '../core/otpauth';
 import { makeSeed, SEED_BYTES } from '../core/seed';
 import { totp } from '../core/totp';
@@ -34,6 +36,7 @@ export default function AddAccountScreen({ onSave, onCancel, initialInput = '', 
   // apps (Google Authenticator, Authy, etc.) casi siempre usan SHA-1.
   const [algorithm, setAlgorithm] = useState<HashAlgorithm>('SHA1');
   const [error, setError] = useState<string | null>(null);
+  const { t } = useTypeScale();
 
   const parsed = useMemo(() => parseOtpauth(input), [input]);
 
@@ -151,7 +154,7 @@ export default function AddAccountScreen({ onSave, onCancel, initialInput = '', 
                 </Text>
               </View>
             ) : parsed?.issuer ? (
-              <Text style={styles.unknownText}>
+              <Text style={[styles.unknownText, { fontSize: t(11.5), color: colors.hintText }]} maxFontSizeMultiplier={1.3}>
                 Emisor del servicio: {parsed.issuer} (sin tema local)
               </Text>
             ) : null}
@@ -160,9 +163,14 @@ export default function AddAccountScreen({ onSave, onCancel, initialInput = '', 
           <View style={styles.card}>
             <View style={styles.cardTitleRow}>
               <Text style={styles.cardLabel}>SECRETO</Text>
-              <View style={styles.securePill}>
-                <Ionicons name="lock-closed" size={10} color={colors.accent} />
-                <Text style={styles.secureText}>local</Text>
+              <View
+                style={styles.securePill}
+                accessible
+                accessibilityRole="text"
+                accessibilityLabel="Secreto local"
+              >
+                <Ionicons name="lock-closed" size={10} color={colors.accent} accessible={false} />
+                <Text style={[styles.secureText, { fontSize: t(9.5) }]} maxFontSizeMultiplier={1.3}>local</Text>
               </View>
             </View>
 
@@ -172,22 +180,27 @@ export default function AddAccountScreen({ onSave, onCancel, initialInput = '', 
                 <View style={styles.algorithmRow}>
                   {(['SHA1', 'SHA256', 'SHA512'] as HashAlgorithm[]).map((item) => {
                     const active = algorithm === item;
+                    const label = item.replace('SHA', 'SHA-');
                     return (
                       <Pressable
                         key={item}
                         onPress={() => setAlgorithm(item)}
                         style={[styles.algorithmChip, active && styles.algorithmActive]}
+                        accessibilityRole="button"
+                        accessibilityLabel={chipLabel('Algoritmo', label)}
+                        accessibilityState={{ selected: active }}
                       >
                         <Text
-                          style={[styles.algorithmText, active && styles.algorithmTextActive]}
+                          style={[styles.algorithmText, active && styles.algorithmTextActive, { fontSize: t(11.5) }]}
+                          maxFontSizeMultiplier={1.3}
                         >
-                          {item.replace('SHA', 'SHA-')}
+                          {label}
                         </Text>
                       </Pressable>
                     );
                   })}
                 </View>
-                <Text style={styles.fieldHelp}>
+                <Text style={[styles.fieldHelp, { fontSize: t(10.5), color: colors.hintText }]} maxFontSizeMultiplier={1.3}>
                   SHA-1 es el habitual. Usa SHA-256/512 solo si el servicio lo indica; una URI
                   otpauth:// trae el algoritmo correcto.
                 </Text>
@@ -195,7 +208,7 @@ export default function AddAccountScreen({ onSave, onCancel, initialInput = '', 
             )}
 
             <TextInput
-              style={[styles.input, styles.secretInput]}
+              style={[styles.input, styles.secretInput, { fontSize: t(12.5) }]}
               value={input}
               onChangeText={changeInput}
               placeholder="JBSWY3DPEHPK3PXP o otpauth://totp/..."
@@ -203,16 +216,30 @@ export default function AddAccountScreen({ onSave, onCancel, initialInput = '', 
               autoCapitalize={input.trim().toLowerCase().startsWith('otpauth://') ? 'none' : 'characters'}
               autoCorrect={false}
               multiline
+              accessibilityLabel="Secreto TOTP o URI otpauth"
+              maxFontSizeMultiplier={1.3}
             />
 
-            <Pressable onPress={onScan} style={styles.scanButton} accessibilityRole="button">
-              <Ionicons name="scan-outline" size={16} color={colors.accent} />
-              <Text style={styles.generateText}>Escanear QR del servicio</Text>
+            <Pressable
+              onPress={onScan}
+              style={styles.scanButton}
+              accessibilityRole="button"
+              accessibilityLabel="Escanear código QR del servicio"
+              hitSlop={6}
+            >
+              <Ionicons name="scan-outline" size={16} color={colors.accent} accessible={false} />
+              <Text style={[styles.generateText, { fontSize: t(13) }]} maxFontSizeMultiplier={1.3}>Escanear QR del servicio</Text>
             </Pressable>
 
-            <Pressable onPress={generate} style={styles.generateButton} accessibilityRole="button">
-              <Ionicons name="sparkles-outline" size={16} color={colors.accent} />
-              <Text style={styles.generateText}>Generar semilla local (CSPRNG)</Text>
+            <Pressable
+              onPress={generate}
+              style={styles.generateButton}
+              accessibilityRole="button"
+              accessibilityLabel="Generar semilla local aleatoria"
+              hitSlop={6}
+            >
+              <Ionicons name="sparkles-outline" size={16} color={colors.accent} accessible={false} />
+              <Text style={[styles.generateText, { fontSize: t(13) }]} maxFontSizeMultiplier={1.3}>Generar semilla local (CSPRNG)</Text>
             </Pressable>
           </View>
 
@@ -220,8 +247,13 @@ export default function AddAccountScreen({ onSave, onCancel, initialInput = '', 
             <View style={styles.preview}>
               <View style={styles.previewHeader}>
                 <Text style={styles.previewLabel}>VISTA PREVIA</Text>
-                <View style={styles.algoPill}>
-                  <Text style={styles.algoText}>{effectiveAlgorithm}</Text>
+                <View
+                  style={styles.algoPill}
+                  accessible
+                  accessibilityRole="text"
+                  accessibilityLabel={chipLabel('Algoritmo', effectiveAlgorithm)}
+                >
+                  <Text style={[styles.algoText, { fontSize: t(9), color: colors.onVioletSoft }]} maxFontSizeMultiplier={1.3}>{effectiveAlgorithm}</Text>
                 </View>
               </View>
               <Text style={styles.previewCode}>{preview}</Text>
@@ -311,7 +343,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   detectedText: { color: colors.muted, fontSize: 11.5, flexShrink: 1 },
-  unknownText: { color: colors.faint, fontSize: 11.5, marginTop: 10 },
+  unknownText: { color: colors.hintText, fontSize: 11.5, marginTop: 10 },
   input: {
     backgroundColor: 'rgba(0,0,0,0.20)',
     borderWidth: 1,
@@ -340,14 +372,16 @@ const styles = StyleSheet.create({
   },
   algorithmChip: {
     flex: 1,
-    paddingVertical: 9,
+    minHeight: 44,
+    paddingVertical: 10,
     borderRadius: radius.small,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   algorithmActive: { backgroundColor: colors.accentSoft, borderWidth: 1, borderColor: colors.accent },
   algorithmText: { color: colors.muted, fontSize: 11.5, fontWeight: '700' },
   algorithmTextActive: { color: colors.accent },
-  fieldHelp: { color: colors.faint, fontSize: 10.5, lineHeight: 15, marginTop: 8, marginBottom: 12 },
+  fieldHelp: { color: colors.hintText, fontSize: 10.5, lineHeight: 15, marginTop: 8, marginBottom: 12 },
   generateButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -401,7 +435,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: 'rgba(139,124,255,0.16)',
   },
-  algoText: { color: colors.violet, fontSize: 9, fontWeight: '800', letterSpacing: 0.5 },
+  algoText: { color: colors.onVioletSoft, fontSize: 9, fontWeight: '800', letterSpacing: 0.5 },
   errorRow: {
     flexDirection: 'row',
     alignItems: 'center',
