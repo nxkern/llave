@@ -15,7 +15,7 @@ import Background from '../components/Background';
 import ConfirmDialog from '../components/ConfirmDialog';
 import GradientButton from '../components/GradientButton';
 import { totp } from '../core/totp';
-import { colors, gradients, mono, radius, shadow } from '../theme';
+import { colors, gradients, issuerTheme, mono, radius, shadow } from '../theme';
 import type { Account, Settings } from '../storage/storage';
 
 type Props = {
@@ -31,8 +31,6 @@ type Props = {
   onChangePin: () => void;
   onReset: () => void;
 };
-
-const AVATARS = [colors.accent, colors.violet, '#F472B6', colors.warning];
 
 function formatCode(code: string): string {
   return code.length === 6 ? `${code.slice(0, 3)} ${code.slice(3)}` : code;
@@ -184,23 +182,24 @@ export default function AccountsScreen({
             const result = codes[index];
             const progress = result ? result.remainingMs / (item.period * 1000) : 0;
             const copied = copiedId === item.id;
-            const avatar = AVATARS[index % AVATARS.length];
+            const brand = issuerTheme(item.issuer, item.alias);
 
             return (
-              <View style={[styles.card, shadow.card]}>
+              <View style={[styles.card, shadow.card, { borderLeftColor: brand.color }]}>
                 <View style={styles.cardTop}>
                   <View style={styles.accountRow}>
-                    <View style={[styles.avatar, { backgroundColor: avatar }]}>
-                      <Text style={styles.avatarText}>
-                        {item.alias.trim().charAt(0).toUpperCase() || '#'}
-                      </Text>
+                    <View
+                      style={[styles.avatar, { backgroundColor: brand.color }]}
+                      accessibilityLabel={`Emisor ${brand.label}`}
+                    >
+                      <Ionicons name={brand.icon} size={18} color={colors.onAccent} />
                     </View>
                     <View style={styles.cardInfo}>
                       <Text style={styles.alias} numberOfLines={1}>
                         {item.alias}
                       </Text>
                       <Text style={styles.issuer} numberOfLines={1}>
-                        {item.issuer || 'Autenticador'}
+                        {item.issuer || brand.label}
                       </Text>
                     </View>
                   </View>
@@ -521,6 +520,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
     borderWidth: 1,
+    borderLeftWidth: 3,
     borderColor: colors.border,
     borderRadius: radius.xl,
     padding: 18,
@@ -529,7 +529,6 @@ const styles = StyleSheet.create({
   cardTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   accountRow: { flexDirection: 'row', alignItems: 'center', flex: 1, gap: 11 },
   avatar: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: colors.onAccent, fontSize: 16, fontWeight: '800' },
   cardInfo: { flex: 1 },
   alias: { color: colors.text, fontSize: 16, fontWeight: '700', letterSpacing: -0.2 },
   issuer: { color: colors.muted, fontSize: 11.5, marginTop: 2 },
