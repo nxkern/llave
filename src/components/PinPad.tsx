@@ -57,7 +57,8 @@ export default function PinPad({
               disabled={keyDisabled}
               onPress={() => onChange(isDelete ? value.slice(0, -1) : value + key)}
               accessibilityRole="button"
-              accessibilityLabel={isDelete ? 'Borrar' : key}
+              accessibilityLabel={isDelete ? 'Borrar' : `Tecla ${key}`}
+              hitSlop={4}
             >
               {isDelete ? (
                 <Ionicons name="backspace-outline" size={24} color={colors.muted} />
