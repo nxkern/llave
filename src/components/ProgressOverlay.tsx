@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTypeScale } from '../hooks/useTypeScale';
+import { useEnterAnimation } from '../hooks/useEnterAnimation';
 import { radius, spacing, useTheme, type ColorTokens } from '../theme';
 
 type Props = {
@@ -23,21 +24,22 @@ export default function ProgressOverlay({ visible, progress, label, detail }: Pr
   const { t } = useTypeScale();
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  const enter = useEnterAnimation(visible);
   if (!visible) return null;
 
   const safeProgress = Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : 0;
   const percent = Math.round(safeProgress * 100);
 
   return (
-    <View
-      style={[StyleSheet.absoluteFill, styles.backdrop]}
+    <Animated.View
+      style={[StyleSheet.absoluteFill, styles.backdrop, { opacity: enter.opacity }]}
       pointerEvents="auto"
       accessible
       accessibilityViewIsModal
       accessibilityRole="alert"
       accessibilityLabel={`${label}. Progreso ${percent} por ciento. No cierres la app.`}
     >
-      <View style={styles.card}>
+      <Animated.View style={[styles.card, enter]}>
         <View style={styles.iconWrap}>
           <Ionicons name="lock-closed-outline" size={24} color={colors.accent} accessible={false} />
         </View>
@@ -59,8 +61,8 @@ export default function ProgressOverlay({ visible, progress, label, detail }: Pr
         <Text style={[styles.percent, { fontSize: t(12) }]} maxFontSizeMultiplier={1.3}>
           {percent}%
         </Text>
-      </View>
-    </View>
+      </Animated.View>
+    </Animated.View>
   );
 }
 
