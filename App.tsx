@@ -5,6 +5,7 @@ import * as Crypto from 'expo-crypto';
 import * as ScreenCapture from 'expo-screen-capture';
 import AddAccountScreen from './src/screens/AddAccountScreen';
 import AccountsScreen from './src/screens/AccountsScreen';
+import BackupScreen from './src/screens/BackupScreen';
 import ServiceScreen from './src/screens/ServiceScreen';
 import ScanQrScreen from './src/screens/ScanQrScreen';
 import SetupScreen from './src/screens/SetupScreen';
@@ -12,6 +13,7 @@ import UnlockScreen from './src/screens/UnlockScreen';
 import type { PinRecord } from './src/core/auth';
 import { parseOtpauth } from './src/core/otpauth';
 import { activateScreenGuard } from './src/core/screenGuard';
+import type { BackupService } from './src/core/backup';
 import {
   clearAll,
   DEFAULT_SETTINGS,
@@ -29,7 +31,7 @@ import {
 } from './src/storage/storage';
 import { colors } from './src/theme';
 
-type Phase = 'loading' | 'setup' | 'unlock' | 'list' | 'add' | 'scan' | 'service';
+type Phase = 'loading' | 'setup' | 'unlock' | 'list' | 'add' | 'scan' | 'service' | 'backup';
 
 const BOOT_TIMEOUT_MS = 10000;
 
@@ -112,7 +114,8 @@ export default function App() {
     const subscription = AppState.addEventListener('change', (state) => {
       if (state !== 'active') {
         setPhase((current) =>
-          current === 'list' || current === 'add' || current === 'scan' || current === 'service'
+          current === 'list' || current === 'add' || current === 'scan' ||
+          current === 'service' || current === 'backup'
             ? 'unlock'
             : current,
         );
@@ -168,6 +171,14 @@ export default function App() {
   const startScan = () => {
     setPendingUri('');
     setPhase('scan');
+  };
+
+  const startBackup = () => setPhase('backup');
+
+  const importBackup = (nextAccounts: Account[], service?: BackupService) => {
+    setAccounts(nextAccounts);
+    void saveAccounts(nextAccounts);
+    if (service) updateService({ ...service, token: undefined, tokenExpiresAt: undefined });
   };
 
   const finishScan = (account: Account) => {
@@ -275,6 +286,21 @@ export default function App() {
     );
   }
 
+  if (phase === 'backup' && pinRecord) {
+    return (
+      <>
+        <StatusBar style="light" />
+        <BackupScreen
+          accounts={accounts}
+          serviceConfig={serviceConfig}
+          pinRecord={pinRecord}
+          onImported={importBackup}
+          onBack={() => setPhase('list')}
+        />
+      </>
+    );
+  }
+
   if (phase === 'service' && serviceConfig) {
     return (
       <>
@@ -300,6 +326,7 @@ export default function App() {
         screenGuardActive={screenGuardActive}
         onSettingsChange={updateSettings}
         onAdd={startScan}
+        onBackup={startBackup}
         onDelete={deleteAccount}
         onLock={() => setPhase('unlock')}
         onService={() => setPhase('service')}

@@ -1,0 +1,360 @@
+import { useState } from 'react';
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import * as Crypto from 'expo-crypto';
+import { Ionicons } from '@expo/vector-icons';
+import Background from '../components/Background';
+import GradientButton from '../components/GradientButton';
+import PinPad from '../components/PinPad';
+import { verifyPin, type PinRecord } from '../core/auth';
+import {
+  BackupFailure,
+  createBackup,
+  mergeAccounts,
+  readBackup,
+  type BackupService,
+} from '../core/backup';
+import type { Account, ServiceConfig } from '../storage/storage';
+import { canWriteBackupFiles, pickBackupText, writeAndShareBackup } from '../storage/backupFile';
+import { colors, mono, radius, spacing } from '../theme';
+
+type Props = {
+  accounts: Account[];
+  serviceConfig: ServiceConfig | null;
+  pinRecord: PinRecord;
+  onImported: (accounts: Account[], service?: BackupService) => void;
+  onBack: () => void;
+};
+
+type Mode = 'export' | 'import';
+
+function describeBackupError(error: unknown): string {
+  if (error instanceof BackupFailure) {
+    const messages: Record<string, string> = {
+      invalid_format: 'Ese archivo no es un respaldo de Llave.',
+      unsupported_version: 'La versión de ese respaldo no es soportada.',
+      invalid_pin: 'El PIN debe tener 6 dígitos.',
+      wrong_pin_or_modified: 'PIN incorrecto o archivo modificado.',
+      invalid_content: 'El respaldo contiene datos inválidos.',
+      too_large: 'El respaldo supera el tamaño máximo permitido.',
+    };
+    return messages[error.code] ?? 'No se pudo procesar el respaldo.';
+  }
+  return error instanceof Error ? error.message : 'No se pudo procesar el respaldo.';
+}
+
+export default function BackupScreen({
+  accounts,
+  serviceConfig,
+  pinRecord,
+  onImported,
+  onBack,
+}: Props) {
+  const [mode, setMode] = useState<Mode>('export');
+  const [pin, setPin] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [exportedText, setExportedText] = useState('');
+  const [importText, setImportText] = useState('');
+
+  const switchMode = (next: Mode) => {
+    setMode(next);
+    setPin('');
+    setError(null);
+    setMessage(null);
+  };
+
+  const backupService = (): BackupService | undefined => {
+    if (!serviceConfig?.url) return undefined;
+    const result: BackupService = { url: serviceConfig.url, deviceId: serviceConfig.deviceId };
+    if (serviceConfig.accountId) result.accountId = serviceConfig.accountId;
+    if (serviceConfig.alias) result.alias = serviceConfig.alias;
+    return result;
+  };
+
+  const handleExport = async () => {
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      if (!verifyPin(pin, pinRecord)) {
+        setError('PIN incorrecto. El respaldo se cifraría con un PIN que no puedes recordar.');
+        return;
+      }
+      const random = Crypto.getRandomBytes(28);
+      const file = createBackup(
+        { accounts, service: backupService() },
+        pin,
+        {
+          salt: random.subarray(0, 16),
+          iv: random.subarray(16, 28),
+        },
+      );
+      const text = JSON.stringify(file);
+      setExportedText(text);
+      if (await canWriteBackupFiles()) {
+        await writeAndShareBackup(text);
+        setMessage('Respaldo cifrado creado y compartido. Guárdalo fuera del teléfono.');
+      } else {
+        setMessage('Respaldo cifrado listo. Cópialo y guárdalo fuera del teléfono.');
+      }
+      setPin('');
+    } catch (caught) {
+      setError(describeBackupError(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handlePick = async () => {
+    setError(null);
+    setMessage(null);
+    try {
+      const text = await pickBackupText();
+      if (text !== null) {
+        setImportText(text);
+        setMessage('Archivo seleccionado. Introduce el PIN con el que se creó.');
+      }
+    } catch (caught) {
+      setError(describeBackupError(caught));
+    }
+  };
+
+  const handleImport = async () => {
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const parsed: unknown = JSON.parse(importText.trim());
+      const opened = readBackup(parsed, pin);
+      const merged = mergeAccounts(accounts, opened.accounts);
+      onImported(merged.accounts, opened.service);
+      setMessage(
+        `Importadas ${merged.added} cuentas nuevas; ${merged.skipped} ya existían y se conservaron.`,
+      );
+      setPin('');
+    } catch (caught) {
+      setError(
+        caught instanceof SyntaxError
+          ? 'El texto pegado no es un JSON válido.'
+          : describeBackupError(caught),
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const canShare = Platform.OS !== 'web';
+
+  return (
+    <Background>
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <Pressable onPress={onBack} style={styles.back} accessibilityRole="button">
+          <View style={styles.backIcon}>
+            <Ionicons name="arrow-back" size={18} color={colors.text} />
+          </View>
+          <Text style={styles.backText}>Volver</Text>
+        </Pressable>
+
+        <View style={styles.header}>
+          <View style={styles.headerIcon}>
+            <Ionicons name="save-outline" size={24} color={colors.accent} />
+          </View>
+          <View style={styles.headerText}>
+            <Text style={styles.title}>Respaldo cifrado</Text>
+            <Text style={styles.subtitle}>
+              Exporta todas tus cuentas y restáuralas después de reinstalar Llave. Sin tu PIN, el
+              archivo es inútil.
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.modeRow}>
+          <Pressable
+            onPress={() => switchMode('export')}
+            style={[styles.modeChip, mode === 'export' && styles.modeChipActive]}
+            accessibilityRole="button"
+          >
+            <Ionicons name="download-outline" size={15} color={mode === 'export' ? colors.onAccent : colors.muted} />
+            <Text style={[styles.modeText, mode === 'export' && styles.modeTextActive]}>Exportar</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => switchMode('import')}
+            style={[styles.modeChip, mode === 'import' && styles.modeChipActive]}
+            accessibilityRole="button"
+          >
+            <Ionicons name="cloud-upload-outline" size={15} color={mode === 'import' ? colors.onAccent : colors.muted} />
+            <Text style={[styles.modeText, mode === 'import' && styles.modeTextActive]}>Importar</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.card}>
+          <View style={styles.cardTitleRow}>
+            <Ionicons name="lock-closed-outline" size={15} color={colors.accent} />
+            <Text style={styles.cardTitle}>Cómo protegemos el archivo</Text>
+          </View>
+          <Text style={styles.cardText}>
+            PBKDF2-HMAC-SHA1 con sal aleatoria y 100 000 iteraciones deriva una clave AES-256-GCM.
+            El PIN nunca se guarda en el archivo, y el JWT del servicio queda fuera.
+          </Text>
+        </View>
+
+        {mode === 'import' ? (
+          <View style={styles.card}>
+            <Text style={styles.cardLabel}>ARCHIVO DE RESPALDO</Text>
+            {canShare ? (
+              <GradientButton
+                label="Elegir archivo .json"
+                icon="folder-open-outline"
+                variant="ghost"
+                onPress={() => void handlePick()}
+                style={styles.action}
+              />
+            ) : null}
+            <TextInput
+              style={[styles.input, styles.jsonInput]}
+              value={importText}
+              onChangeText={(text) => {
+                setImportText(text);
+                setError(null);
+              }}
+              placeholder={canShare ? 'O pega aquí el contenido del respaldo' : 'Pega aquí el contenido del respaldo'}
+              placeholderTextColor={colors.faint}
+              autoCapitalize="none"
+              autoCorrect={false}
+              multiline
+            />
+          </View>
+        ) : null}
+
+        <View style={styles.card}>
+          <Text style={styles.cardLabel}>
+            {mode === 'export' ? 'TU PIN ACTUAL' : 'PIN DEL RESPALDO'}
+          </Text>
+          <Text style={styles.hint}>
+            {mode === 'export'
+              ? 'Se verifica antes de cifrar para que nunca generes un respaldo que no puedas abrir.'
+              : 'Usa el PIN que tenías cuando generaste el archivo, aunque hayas creado otro al reinstalar.'}
+          </Text>
+          <PinPad
+            value={pin}
+            onChange={(value) => {
+              setPin(value);
+              setError(null);
+            }}
+            onSubmit={() => void (mode === 'export' ? handleExport() : handleImport())}
+            busy={busy}
+            error={error}
+            submitLabel={mode === 'export' ? 'Generar y compartir' : 'Importar cuentas'}
+          />
+        </View>
+
+        {message ? (
+          <View style={styles.messageRow}>
+            <Ionicons name="checkmark-circle" size={16} color={colors.success} />
+            <Text style={styles.message}>{message}</Text>
+          </View>
+        ) : null}
+
+        {mode === 'export' && exportedText ? (
+          <View style={styles.card}>
+            <Text style={styles.cardLabel}>CONTENIDO CIFRADO</Text>
+            <TextInput
+              style={[styles.input, styles.jsonInput]}
+              value={exportedText}
+              editable={false}
+              multiline
+              autoCapitalize="none"
+            />
+            <GradientButton
+              label="Copiar respaldo"
+              icon="copy-outline"
+              variant="ghost"
+              onPress={() => void Clipboard.setStringAsync(exportedText)}
+              style={styles.action}
+            />
+          </View>
+        ) : null}
+      </ScrollView>
+    </Background>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { padding: spacing.lg, paddingBottom: 48, gap: 16 },
+  back: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 10 },
+  backIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.small,
+    backgroundColor: colors.surfaceLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backText: { color: colors.muted, fontSize: 14, fontWeight: '700' },
+  header: { flexDirection: 'row', gap: 14, alignItems: 'center' },
+  headerIcon: {
+    width: 50,
+    height: 50,
+    borderRadius: radius.medium,
+    backgroundColor: colors.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerText: { flex: 1, gap: 4 },
+  title: { color: colors.text, fontSize: 25, fontWeight: '800' },
+  subtitle: { color: colors.muted, fontSize: 13, lineHeight: 19 },
+  modeRow: { flexDirection: 'row', gap: 10 },
+  modeChip: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    paddingVertical: 12,
+    borderRadius: radius.medium,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  modeChipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
+  modeText: { color: colors.muted, fontSize: 14, fontWeight: '700' },
+  modeTextActive: { color: colors.onAccent },
+  card: {
+    borderRadius: radius.large,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    padding: 16,
+    gap: 10,
+  },
+  cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  cardTitle: { color: colors.text, fontSize: 14, fontWeight: '800' },
+  cardText: { color: colors.muted, fontSize: 12.5, lineHeight: 19 },
+  cardLabel: { color: colors.faint, fontSize: 11, fontWeight: '800', letterSpacing: 1.2 },
+  hint: { color: colors.muted, fontSize: 12, lineHeight: 18 },
+  input: {
+    minHeight: 52,
+    borderRadius: radius.medium,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    backgroundColor: 'rgba(0,0,0,0.25)',
+    color: colors.text,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 12,
+  },
+  jsonInput: { minHeight: 110, fontFamily: mono, lineHeight: 18 },
+  action: { alignSelf: 'stretch' },
+  messageRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  message: { color: colors.success, fontSize: 13, flexShrink: 1, lineHeight: 19 },
+});

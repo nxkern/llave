@@ -24,6 +24,7 @@ type Props = {
   screenGuardActive: boolean;
   onSettingsChange: (settings: Settings) => void;
   onAdd: () => void;
+  onBackup: () => void;
   onDelete: (id: string) => void;
   onLock: () => void;
   onService: () => void;
@@ -43,6 +44,7 @@ export default function AccountsScreen({
   screenGuardActive,
   onSettingsChange,
   onAdd,
+  onBackup,
   onDelete,
   onLock,
   onService,
@@ -335,6 +337,20 @@ export default function AccountsScreen({
                     <Ionicons name="server-outline" size={17} color={colors.accent} />
                   </View>
                   <Text style={styles.sheetItemText}>Servicio soberano</Text>
+                  <Ionicons name="chevron-forward" size={16} color={colors.faint} />
+                </Pressable>
+
+                <Pressable
+                  style={styles.sheetItem}
+                  onPress={() => {
+                    setShowSettings(false);
+                    onBackup();
+                  }}
+                >
+                  <View style={styles.sheetItemIcon}>
+                    <Ionicons name="archive-outline" size={17} color={colors.violet} />
+                  </View>
+                  <Text style={styles.sheetItemText}>Respaldo cifrado</Text>
                   <Ionicons name="chevron-forward" size={16} color={colors.faint} />
                 </Pressable>
 
