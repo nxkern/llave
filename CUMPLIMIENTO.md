@@ -47,7 +47,7 @@ Versión del proyecto: 1.0.1 · Pliego: Comité Organizador – Mincyt
 | # | Ítem | Estado | Evidencia |
 |---|---|---|---|
 | 18 | IA sin telemetría | ✅ | El modelo corre en el servidor propio; no envía datos a ningún proveedor |
-| 19 | Doble capa de cifrado en reposo | ✅ | AES-256-GCM de la app sobre el almacén seguro del sistema |
+| 19 | Doble capa de cifrado en reposo | ✅ | AES-256-GCM de la app sobre el almacén seguro del sistema, más respaldo cifrado versionado y bóveda on-prem opaca |
 | 20 | Bucle de corrección de reloj | ✅ | Servidor detecta deriva y app la aplica automáticamente |
 
 ## 6. Diseño y experiencia de usuario (4/4)
@@ -65,7 +65,7 @@ Versión del proyecto: 1.0.1 · Pliego: Comité Organizador – Mincyt
 |---|---|---|---|
 | 25 | Documentación funcional | ✅ | `README.md`, `server/README.md`, este documento |
 | 26 | Guion de demostración | ✅ | Sección "Demo sugerida" más abajo |
-| 27 | Verificación reproducible | ✅ | `npm test` (29 pruebas) y `npm run typecheck`; además el panel incluye un diagnóstico RFC 6238 en el propio dispositivo |
+| 27 | Verificación reproducible | ✅ | `npm test` (37 pruebas) y `npm run typecheck`; además el panel incluye un diagnóstico RFC 6238 en el propio dispositivo |
 
 ## Requisitos transversales del pliego
 
@@ -74,6 +74,7 @@ Versión del proyecto: 1.0.1 · Pliego: Comité Organizador – Mincyt
 | CSPRNG para semillas | ✅ | `expo-crypto` en app; `node:crypto` en servidor; 20/32/64 bytes según SHA-1/256/512 |
 | Análisis heurístico local de intentos anómalos | ✅ | Ráfagas, horario, dispositivo nuevo, orígenes distintos, deriva |
 | Cifrado AES-256 en reposo | ✅ | AES-256-GCM con IV aleatorio y clave local de 32 bytes |
+| Respaldo cifrado con PIN | ✅ | `llave-backup` v1, PBKDF2-HMAC-SHA1 con sal y 100 000 iteraciones, AES-GCM; exportar/importar en la app y bóveda opcional en el servidor |
 | Anti-capturas en el dispositivo | ✅ | `expo-screen-capture`: `FLAG_SECURE` en Android, bloqueo en iOS 13+ y desenfoque del app switcher; indicador de estado en la pantalla principal |
 | Replay attacks | ✅ | Bloqueo del paso ya consumido dentro de la ventana |
 | OWASP: sesiones y endpoints | ✅ | JWT con expiración, control de acceso a auditoría, cabeceras, rate limit |
@@ -96,13 +97,16 @@ Versión del proyecto: 1.0.1 · Pliego: Comité Organizador – Mincyt
 10. `curl -H 'x-admin-token: ...' http://localhost:8787/api/audit` → evento sin IP ni alias en claro.
 11. En el servidor, enviar 6 códigos inválidos seguidos → `423 risk_blocked` con razones del modelo.
 12. En el teléfono, intentar capturar la pantalla de códigos (`adb shell input keyevent 120` en Android o **Device → Trigger Screenshot** en iOS) → la imagen sale en blanco/negra y el indicador dice “Capturas bloqueadas”.
+13. En **Servicio soberano** guarda el `BACKUP_TOKEN`; luego **Ajustes → Respaldo cifrado → Exportar** con el PIN → compartir/copiar el JSON `llave-backup` v1 y pulsar **Subir a la bóveda soberana**.
+14. Mostrar el blob en el servidor (`GET /api/backup?accountId=...`) y comprobar que no aparece ni la semilla ni el PIN; la auditoría registra `backup_upload`.
+15. Borrar los datos de la app, crear otro PIN y otro `deviceId`, entrar a **Importar → Bajar de la bóveda soberana**, escribir el PIN original y mostrar la cuenta restaurada sin sobrescribir secretos.
 
 **Variante de integración (estilo GitHub):** en vez del paso 5, la plataforma llama a `POST /api/integrations/enroll` con `x-admin-token`, muestra el campo `qr` en su página 2FA y el usuario pulsa **“+”** en Llave para escanear. La app configura sola la URL y el `accountId`; luego la plataforma valida con `/api/verify` o verifica el JWT con `/api/public-key`.
 
 ## Comandos de verificación
 
 ```bash
-npm test              # 29 pruebas, incluye flujo HTTP, QR de integración, anti-capturas y cola de almacenamiento
+npm test              # 37 pruebas, incluye flujo HTTP, QR, anti-capturas, respaldo cifrado, bóveda y cola de almacenamiento
 npm run typecheck
 npm run server:keys   # claves locales AES-256 y Ed25519
 npm run server        # servicio on-prem
