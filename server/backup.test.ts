@@ -15,6 +15,7 @@ test('bóveda de respaldo: sube y baja el archivo cifrado sin ver secretos', asy
 
   const { createServer } = await import('./index');
   const { createBackup } = await import('../src/core/backup');
+  const { downloadBackupFromVault, uploadBackupToVault } = await import('../src/storage/backupVault');
 
   const server = createServer();
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -107,6 +108,17 @@ test('bóveda de respaldo: sube y baja el archivo cifrado sin ver secretos', asy
     headers: { 'x-admin-token': 'token-admin' },
   });
   assert.equal(adminAuthorized.status, 200);
+
+  // El cliente que usa la app sube y baja el mismo blob sin conocer secretos.
+  const appConfig = { url: base, deviceId, accountId, backupToken: 'token-backup' };
+  const viaApp = await uploadBackupToVault(appConfig, blob);
+  assert.equal(viaApp.stored, true);
+  const pulledByApp = await downloadBackupFromVault(appConfig);
+  assert.equal(pulledByApp.backup, blob);
+  await assert.rejects(
+    () => downloadBackupFromVault({ ...appConfig, backupToken: 'token-erróneo' }),
+    /unauthorized/,
+  );
 
   const auditResponse = await fetch(`${base}/api/audit`, {
     headers: { 'x-admin-token': 'token-admin' },
