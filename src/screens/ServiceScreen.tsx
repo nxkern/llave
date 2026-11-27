@@ -40,6 +40,7 @@ export default function ServiceScreen({
 }: Props) {
   const [url, setUrl] = useState(config.url);
   const [alias, setAlias] = useState('');
+  const [backupToken, setBackupToken] = useState(config.backupToken ?? '');
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [isError, setIsError] = useState(false);
@@ -92,6 +93,11 @@ export default function ServiceScreen({
   const saveUrl = () => {
     onConfigChange({ ...config, url: url.trim() });
     report('Servidor guardado en este dispositivo.');
+  };
+
+  const saveBackupToken = () => {
+    onConfigChange({ ...config, url: url.trim(), backupToken: backupToken.trim() || undefined });
+    report('Token de bóveda guardado. Ya puedes subir y bajar respaldos cifrados.');
   };
 
   const enroll = async () => {
@@ -277,6 +283,33 @@ export default function ServiceScreen({
             onPress={saveUrl}
             style={styles.smallButton}
           />
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.cardLabel}>BÓVEDA DE RESPALDOS (OPCIONAL)</Text>
+          <TextInput
+            style={styles.input}
+            value={backupToken}
+            onChangeText={(text) => {
+              setBackupToken(text);
+              setMessage(null);
+            }}
+            placeholder="BACKUP_TOKEN o ADMIN_TOKEN"
+            placeholderTextColor={colors.faint}
+            secureTextEntry
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+          <GradientButton
+            label="Guardar token de bóveda"
+            icon="lock-closed-outline"
+            variant="ghost"
+            onPress={saveBackupToken}
+            style={styles.smallButton}
+          />
+          <Text style={styles.noticeText}>
+            El token solo abre el depósito. El servidor guarda el archivo cifrado tal cual y nunca recibe tu PIN.
+          </Text>
         </View>
 
         <View style={styles.card}>
