@@ -119,7 +119,7 @@ En iOS Simulator usa **Device → Trigger Screenshot**. En ambos casos la imagen
 
 En **Ajustes → Respaldo cifrado**:
 
-1. **Exportar**: escribe tu PIN actual. Se genera `llave-backup` v1 con sal de 16 bytes, 100 000 iteraciones PBKDF2-HMAC-SHA1 y AES-256-GCM; el JWT del servicio queda fuera. Verás una barra de progreso y la pantalla quedará bloqueada mientras se deriva la clave; si algo falla, se muestra el error y puedes reintentar sin que quede una operación a medias. En móvil se abre el menú para compartir el `.json`; en web se muestra el texto para copiar.
+1. **Exportar**: escribe tu PIN actual. Se genera `llave-backup` v1 con sal de 16 bytes, 100 000 iteraciones PBKDF2-HMAC-SHA1 y AES-256-GCM; el JWT del servicio queda fuera. Verás una barra de progreso y la pantalla quedará bloqueada mientras se deriva la clave; el bloqueo se aplica en el mismo toque, antes de que React pinte la barra, para que no quede un instante en el que puedas pulsar otro botón. Si algo falla, se muestra el error y puedes reintentar sin que quede una operación a medias. En móvil se abre el menú para compartir el `.json`; en web se muestra el texto para copiar.
 2. **Bóveda opcional**: en **Servicio soberano** guarda el `BACKUP_TOKEN` (o el `ADMIN_TOKEN`) y pulsa **Subir a la bóveda soberana**. El servidor guarda el blob tal cual; la clave de la bóveda depende del `accountId`, no del `deviceId`, así que sobrevive a una reinstalación.
 3. **Restaurar**: tras reinstalar, elige **Importar**, pulsa **Bajar de la bóveda soberana** (o selecciona/pega el archivo) y escribe el PIN con el que se creó. Las cuentas se fusionan por `id`: las que ya existen no se sobrescriben.
 
