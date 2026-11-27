@@ -90,8 +90,13 @@ export default function SetupScreen({ pinRecord, onDone, onCancel }: Props) {
   return (
     <Background>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <View style={styles.badge}>
-          <View style={styles.badgeDot} />
+        <View
+          style={styles.badge}
+          accessible
+          accessibilityRole="text"
+          accessibilityLabel={pinRecord ? 'Cambiar PIN' : 'Primer inicio'}
+        >
+          <View style={styles.badgeDot} accessible={false} />
           <Text style={styles.badgeText}>{pinRecord ? 'CAMBIAR PIN' : 'PRIMER INICIO'}</Text>
         </View>
 

@@ -314,7 +314,12 @@ export default function ServiceScreen({
 
         <View style={styles.card}>
           <View style={styles.sectionHeader}>
-            <View style={styles.stepBadge}>
+            <View
+              style={styles.stepBadge}
+              accessible
+              accessibilityRole="text"
+              accessibilityLabel="Paso 1"
+            >
               <Text style={styles.stepText}>1</Text>
             </View>
             <Text style={styles.sectionTitle}>Inscribir cuenta</Text>
@@ -338,7 +343,12 @@ export default function ServiceScreen({
 
         <View style={styles.card}>
           <View style={styles.sectionHeader}>
-            <View style={styles.stepBadge}>
+            <View
+              style={styles.stepBadge}
+              accessible
+              accessibilityRole="text"
+              accessibilityLabel="Paso 2"
+            >
               <Text style={styles.stepText}>2</Text>
             </View>
             <Text style={styles.sectionTitle}>Validar y sesión</Text>
