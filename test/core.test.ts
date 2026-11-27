@@ -84,8 +84,23 @@ test('parsea una URI otpauth://', () => {
     period: 30,
     digits: 6,
     algorithm: 'SHA1',
+    serverUrl: undefined,
   });
   assert.equal(parseOtpauth('https://ejemplo.com'), null);
+});
+
+test('la URI otpauth puede traer la URL del servicio soberano', () => {
+  const parsed = parseOtpauth(
+    'otpauth://totp/Llave%20Soberana:Banco?secret=JBSWY3DPEHPK3PXP' +
+      '&issuer=Llave%20Soberana&algorithm=SHA256&x-llave-server=http%3A%2F%2F127.0.0.1%3A8787',
+  );
+  assert.equal(parsed?.algorithm, 'SHA256');
+  assert.equal(parsed?.serverUrl, 'http://127.0.0.1:8787');
+
+  const malicious = parseOtpauth(
+    'otpauth://totp/Llave:Banco?secret=JBSWY3DPEHPK3PXP&x-llave-server=javascript%3Aalert(1)',
+  );
+  assert.equal(malicious?.serverUrl, undefined);
 });
 
 test('el PIN se verifica contra el hash derivado', () => {
