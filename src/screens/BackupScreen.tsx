@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTypeScale } from '../hooks/useTypeScale';
 import {
   Platform,
@@ -17,6 +17,7 @@ import GradientButton from '../components/GradientButton';
 import PinPad from '../components/PinPad';
 import ProgressOverlay from '../components/ProgressOverlay';
 import { verifyPin, type PinRecord } from '../core/auth';
+import { createOperationLock } from '../core/operationLock';
 import {
   BackupFailure,
   createBackupAsync,
@@ -71,12 +72,11 @@ export default function BackupScreen({
   const [exportedText, setExportedText] = useState('');
   const [importText, setImportText] = useState('');
   const { t } = useTypeScale();
-  // setBusy no es sincrónico: este ref evita dos exportaciones por doble tap.
-  const busyRef = useRef(false);
+  // setBusy no es sincrónico: el cerrojo evita dos exportaciones por doble tap.
+  const lock = useMemo(createOperationLock, []);
 
   const beginOperation = (label: string): boolean => {
-    if (busyRef.current) return false;
-    busyRef.current = true;
+    if (!lock.begin()) return false;
     setBusy(true);
     setProgress(0);
     setProgressLabel(label);
@@ -86,19 +86,19 @@ export default function BackupScreen({
   };
 
   const endOperation = () => {
-    busyRef.current = false;
+    lock.end();
     setBusy(false);
     setProgress(0);
     setProgressLabel('');
   };
 
   const goBack = () => {
-    if (busyRef.current) return;
+    if (lock.isBusy()) return;
     onBack();
   };
 
   const switchMode = (next: Mode) => {
-    if (busyRef.current) return;
+    if (lock.isBusy()) return;
     setMode(next);
     setPin('');
     setError(null);
