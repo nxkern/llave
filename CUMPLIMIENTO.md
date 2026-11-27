@@ -65,7 +65,7 @@ Versión del proyecto: 1.0.1 · Pliego: Comité Organizador – Mincyt
 |---|---|---|---|
 | 25 | Documentación funcional | ✅ | `README.md`, `server/README.md`, este documento |
 | 26 | Guion de demostración | ✅ | Sección "Demo sugerida" más abajo |
-| 27 | Verificación reproducible | ✅ | `npm test` (42 pruebas) y `npm run typecheck`; además el panel incluye un diagnóstico RFC 6238 en el propio dispositivo |
+| 27 | Verificación reproducible | ✅ | `npm test` (43 pruebas) y `npm run typecheck`; además el panel incluye un diagnóstico RFC 6238 en el propio dispositivo |
 
 ## Requisitos transversales del pliego
 
@@ -107,7 +107,7 @@ Versión del proyecto: 1.0.1 · Pliego: Comité Organizador – Mincyt
 ## Comandos de verificación
 
 ```bash
-npm test              # 42 pruebas, incluye flujo HTTP, QR, anti-capturas, respaldo, bóveda, issuers globales y cola de almacenamiento
+npm test              # 43 pruebas, incluye flujo HTTP, QR, anti-capturas, respaldo, bóveda, issuers globales y cola de almacenamiento
 npm run typecheck
 npm run server:keys   # claves locales AES-256 y Ed25519
 npm run server        # servicio on-prem

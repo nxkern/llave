@@ -122,7 +122,7 @@ El PIN nunca se envía ni se guarda en el archivo. Un PIN erróneo y un archivo 
 ## Verificación
 
 ```bash
-npm test              # 42 pruebas: RFC 2104/2202, 2898/6070, 4231, 6238, cola, flujo HTTP, QR, anti-capturas, respaldo, bóveda e issuers
+npm test              # 43 pruebas: RFC 2104/2202, 2898/6070, 4231, 6238, cola, flujo HTTP, QR, anti-capturas, respaldo, bóveda e issuers
 npm run typecheck
 npx expo-doctor       # 20/20
 npx expo export --platform android
