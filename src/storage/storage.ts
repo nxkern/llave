@@ -25,6 +25,8 @@ export type ServiceConfig = {
   alias?: string;
   token?: string;
   tokenExpiresAt?: number;
+  /** Token para la bóveda de respaldos; nunca se incluye dentro del respaldo. */
+  backupToken?: string;
 };
 
 export type Settings = {

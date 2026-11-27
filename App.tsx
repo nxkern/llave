@@ -178,7 +178,14 @@ export default function App() {
   const importBackup = (nextAccounts: Account[], service?: BackupService) => {
     setAccounts(nextAccounts);
     void saveAccounts(nextAccounts);
-    if (service) updateService({ ...service, token: undefined, tokenExpiresAt: undefined });
+    if (service) {
+      updateService({
+        ...service,
+        backupToken: serviceConfig?.backupToken,
+        token: undefined,
+        tokenExpiresAt: undefined,
+      });
+    }
   };
 
   const finishScan = (account: Account) => {

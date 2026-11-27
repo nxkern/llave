@@ -9,7 +9,7 @@ export const config = {
   dataDir: process.env.DATA_DIR ?? path.join(root, 'server', '.data'),
   allowedOrigin: process.env.ALLOWED_ORIGIN ?? 'http://localhost:8081',
   adminToken: process.env.ADMIN_TOKEN ?? '',
-  /** Token separado para la bóveda de respaldos; si falta se usa ADMIN_TOKEN. */
+  /** Token separado para la bóveda; si falta, se acepta x-admin-token. */
   backupToken: process.env.BACKUP_TOKEN ?? '',
   backupMaxBytes: Number(process.env.BACKUP_MAX_BYTES ?? 262144),
   /** URL pública que se incrusta en los QR de integración. Si está vacía se toma del Host. */
