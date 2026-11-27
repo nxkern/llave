@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,6 +9,7 @@ import PinPad from '../components/PinPad';
 import { authenticateBiometrics, getBiometricsAvailability } from '../core/biometrics';
 import { lockDurationForAttempt, verifyPin, type PinRecord } from '../core/auth';
 import { radius, shadow, useTheme, type ColorTokens } from '../theme';
+import { useEnterAnimation } from '../hooks/useEnterAnimation';
 import type { Settings } from '../storage/storage';
 
 type Props = {
@@ -28,6 +29,7 @@ export default function UnlockScreen({
 }: Props) {
   const { colors, gradients } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  const logoEnter = useEnterAnimation(true);
   const [pin, setPin] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -113,7 +115,7 @@ export default function UnlockScreen({
   return (
     <Background>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <View style={[styles.logo, shadow.glow]}>
+        <Animated.View style={[styles.logo, shadow.glow, logoEnter]}>
           <LinearGradient
             colors={gradients.brand}
             start={{ x: 0, y: 0 }}
@@ -122,7 +124,7 @@ export default function UnlockScreen({
           >
             <Ionicons name="key" size={34} color={colors.onAccent} />
           </LinearGradient>
-        </View>
+        </Animated.View>
 
         <Text style={styles.title}>Llave</Text>
         <Text style={styles.subtitle}>
