@@ -25,6 +25,12 @@
           "recordAudioAndroid": false
         }
       ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Llave usa Face ID para desbloquear la app de forma rápida."
+        }
+      ],
       "expo-sharing"
     ]
   }
