@@ -20,7 +20,7 @@ import { getBiometricsAvailability } from '../core/biometrics';
 import { chipLabel, offsetButtonLabel } from '../core/a11y';
 import { useTypeScale } from '../hooks/useTypeScale';
 import { totp } from '../core/totp';
-import { colors, gradients, issuerTheme, mono, radius, shadow } from '../theme';
+import { colors, gradients, issuerTheme, mono, radius, shadow, type ThemeMode } from '../theme';
 import type { Account, Settings } from '../storage/storage';
 
 type Props = {
@@ -28,6 +28,7 @@ type Props = {
   settings: Settings;
   screenGuardActive: boolean;
   onSettingsChange: (settings: Settings) => void;
+  onThemeModeChange: (mode: ThemeMode) => void;
   onAdd: () => void;
   onBackup: () => void;
   onDelete: (id: string) => void;
@@ -46,6 +47,7 @@ export default function AccountsScreen({
   settings,
   screenGuardActive,
   onSettingsChange,
+  onThemeModeChange,
   onAdd,
   onBackup,
   onDelete,
@@ -423,6 +425,44 @@ export default function AccountsScreen({
               </View>
 
               <View style={[styles.settingCard, styles.settingCardGap]}>
+                <View style={styles.settingTitleRow}>
+                  <Ionicons name="contrast-outline" size={15} color={colors.accent} />
+                  <Text style={styles.settingLabel}>Apariencia</Text>
+                </View>
+                <Text style={styles.settingHelp}>
+                  Elige el tema. “Sistema” sigue la preferencia de tu dispositivo; tu elección se guarda
+                  en este teléfono y no afecta a los códigos ni al respaldo.
+                </Text>
+                <View style={styles.themeRow}>
+                  {(['dark', 'light', 'system'] as const).map((mode) => {
+                    const active = (settings.themeMode ?? 'dark') === mode;
+                    const label = mode === 'dark' ? 'Oscuro' : mode === 'light' ? 'Claro' : 'Sistema';
+                    const icon = mode === 'dark' ? 'moon' : mode === 'light' ? 'sunny' : 'phone-portrait-outline';
+                    return (
+                      <Pressable
+                        key={mode}
+                        onPress={() => onThemeModeChange(mode)}
+                        style={[styles.themeOption, active && styles.themeOptionActive]}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Tema ${label}`}
+                        accessibilityState={{ selected: active }}
+                      >
+                        <Ionicons
+                          name={icon}
+                          size={17}
+                          color={active ? colors.onAccent : colors.muted}
+                          accessible={false}
+                        />
+                        <Text style={[styles.themeOptionText, active && styles.themeOptionTextActive]}>
+                          {label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+
+              <View style={[styles.settingCard, styles.settingCardGap]}>
                 <View style={styles.bioRow}>
                   <View style={styles.bioInfo}>
                     <View style={styles.settingTitleRow}>
@@ -773,6 +813,21 @@ const styles = StyleSheet.create({
   bioRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   bioInfo: { flex: 1 },
   bioUnavailable: { color: colors.faint, fontSize: 11, marginTop: 8, lineHeight: 16 },
+  themeRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  themeOption: {
+    flex: 1,
+    minHeight: 48,
+    borderRadius: radius.medium,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.chipIdle,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  themeOptionActive: { backgroundColor: colors.accent, borderColor: colors.accent },
+  themeOptionText: { color: colors.muted, fontSize: 11, fontWeight: '700' },
+  themeOptionTextActive: { color: colors.onAccent },
   offsetRow: {
     flexDirection: 'row',
     alignItems: 'center',

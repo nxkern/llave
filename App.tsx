@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, AppState, Platform, Pressable, StyleSheet, Text } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -30,7 +30,7 @@ import {
   type ServiceConfig,
   type Settings,
 } from './src/storage/storage';
-import { colors } from './src/theme';
+import { ThemeProvider, useTheme, type ThemeMode } from './src/theme';
 
 type Phase = 'loading' | 'setup' | 'unlock' | 'list' | 'add' | 'scan' | 'service' | 'backup';
 
@@ -41,7 +41,9 @@ function describeError(error: unknown): string {
   return String(error);
 }
 
-function AppContent() {
+function AppContent({ onThemeModeChange }: { onThemeModeChange: (mode: ThemeMode) => void }) {
+  const { colors, statusStyle } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [phase, setPhase] = useState<Phase>('loading');
   const [bootError, setBootError] = useState<string | null>(null);
   const [bootAttempt, setBootAttempt] = useState(0);
@@ -83,6 +85,7 @@ function AppContent() {
         if (!mounted) return;
         setPinRecord(pin);
         setSettings(savedSettings);
+        onThemeModeChange(savedSettings.themeMode ?? 'dark');
         setAccounts(savedAccounts);
         setServiceConfig(
           savedService ?? {
@@ -108,7 +111,7 @@ function AppContent() {
       mounted = false;
       if (timer) clearTimeout(timer);
     };
-  }, [bootAttempt]);
+  }, [bootAttempt, onThemeModeChange]);
 
   // Al pasar a segundo plano se pide el PIN otra vez al volver.
   useEffect(() => {
@@ -128,6 +131,11 @@ function AppContent() {
   const updateSettings = (next: Settings) => {
     setSettings(next);
     void saveSettings(next);
+  };
+
+  const updateThemeMode = (mode: ThemeMode) => {
+    onThemeModeChange(mode);
+    updateSettings({ ...settings, themeMode: mode });
   };
 
   const finishSetup = (record: PinRecord) => {
@@ -213,7 +221,7 @@ function AppContent() {
   if (bootError) {
     return (
       <SafeAreaView style={styles.loading}>
-        <StatusBar style="light" />
+        <StatusBar style={statusStyle} />
         <Text style={styles.errorTitle}>No se pudo abrir Llave</Text>
         <Text style={styles.errorMessage}>{bootError}</Text>
         <Pressable
@@ -234,7 +242,7 @@ function AppContent() {
   if (phase === 'loading') {
     return (
       <SafeAreaView style={styles.loading}>
-        <StatusBar style="light" />
+        <StatusBar style={statusStyle} />
         <ActivityIndicator color={colors.accent} size="large" />
       </SafeAreaView>
     );
@@ -243,7 +251,7 @@ function AppContent() {
   if (phase === 'setup') {
     return (
       <>
-        <StatusBar style="light" />
+        <StatusBar style={statusStyle} />
         <SetupScreen
           pinRecord={setupMode === 'change' ? pinRecord : null}
           onDone={finishSetup}
@@ -256,11 +264,12 @@ function AppContent() {
   if (phase === 'unlock' && pinRecord) {
     return (
       <>
-        <StatusBar style="light" />
+        <StatusBar style={statusStyle} />
         <UnlockScreen
           pinRecord={pinRecord}
           settings={settings}
           onSettingsChange={updateSettings}
+          onThemeModeChange={updateThemeMode}
           onSuccess={() => setPhase('list')}
           onReset={resetEverything}
         />
@@ -271,7 +280,7 @@ function AppContent() {
   if (phase === 'scan') {
     return (
       <>
-        <StatusBar style="light" />
+        <StatusBar style={statusStyle} />
         <ScanQrScreen onScanned={handleScannedUri} onCancel={() => setPhase('list')} />
       </>
     );
@@ -280,7 +289,7 @@ function AppContent() {
   if (phase === 'add') {
     return (
       <>
-        <StatusBar style="light" />
+        <StatusBar style={statusStyle} />
         <AddAccountScreen
           initialInput={pendingUri}
           onSave={finishScan}
@@ -297,7 +306,7 @@ function AppContent() {
   if (phase === 'backup' && pinRecord) {
     return (
       <>
-        <StatusBar style="light" />
+        <StatusBar style={statusStyle} />
         <BackupScreen
           accounts={accounts}
           serviceConfig={serviceConfig}
@@ -312,7 +321,7 @@ function AppContent() {
   if (phase === 'service' && serviceConfig) {
     return (
       <>
-        <StatusBar style="light" />
+        <StatusBar style={statusStyle} />
         <ServiceScreen
           config={serviceConfig}
           accounts={accounts}
@@ -327,12 +336,13 @@ function AppContent() {
 
   return (
     <>
-      <StatusBar style="light" />
+      <StatusBar style={statusStyle} />
       <AccountsScreen
         accounts={accounts}
         settings={settings}
         screenGuardActive={screenGuardActive}
         onSettingsChange={updateSettings}
+        onThemeModeChange={updateThemeMode}
         onAdd={startScan}
         onBackup={startBackup}
         onDelete={deleteAccount}
@@ -348,37 +358,48 @@ function AppContent() {
   );
 }
 
-const styles = StyleSheet.create({
-  loading: {
-    flex: 1,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  errorTitle: { color: colors.text, fontSize: 20, fontWeight: '700', textAlign: 'center' },
-  errorMessage: {
-    color: colors.muted,
-    fontSize: 13,
-    textAlign: 'center',
-    lineHeight: 19,
-    marginTop: 12,
-  },
-  retryButton: {
-    marginTop: 24,
-    backgroundColor: colors.accent,
-    borderRadius: 12,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-  },
-  retryText: { color: colors.background, fontWeight: '700' },
-});
+const makeStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
+  StyleSheet.create({
+    loading: {
+      flex: 1,
+      backgroundColor: colors.background,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 24,
+    },
+    errorTitle: { color: colors.text, fontSize: 20, fontWeight: '700', textAlign: 'center' },
+    errorMessage: {
+      color: colors.muted,
+      fontSize: 13,
+      textAlign: 'center',
+      lineHeight: 19,
+      marginTop: 12,
+    },
+    retryButton: {
+      marginTop: 24,
+      backgroundColor: colors.accent,
+      borderRadius: 12,
+      paddingHorizontal: 24,
+      paddingVertical: 12,
+    },
+    retryText: { color: colors.onAccent, fontWeight: '700' },
+  });
 
-/** Provider global: todos los SafeAreaView leen los mismos insets del dispositivo. */
+/** Provider global: tema reactivo + insets compartidos. */
 export default function App() {
   return (
     <SafeAreaProvider>
-      <AppContent />
+      <ThemeHost />
     </SafeAreaProvider>
+  );
+}
+
+/** El modo se guarda en Settings; aquí se conecta con el provider. */
+function ThemeHost() {
+  const [mode, setMode] = useState<NonNullable<Settings['themeMode']>>('dark');
+  return (
+    <ThemeProvider mode={mode} onModeChange={setMode}>
+      <AppContent onThemeModeChange={setMode} />
+    </ThemeProvider>
   );
 }
