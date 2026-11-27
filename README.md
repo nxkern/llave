@@ -43,6 +43,12 @@ La app genera códigos **offline**, y opcionalmente los valida contra el servido
 - **Animaciones sutiles**: halos del fondo que respiran muy lentamente, pulsación suave de botones, entrada corta del menú de ajustes, diálogos y barra de carga, y un “pop” mínimo en los puntos del PIN. Solo usan `opacity` y `transform` con `useNativeDriver`: no recalculan layout, no añaden dependencias y se desactivan por completo si el dispositivo tiene activado “reducir movimiento”.
 - **Área segura global**: `SafeAreaProvider` envuelve la app y `Background` usa `SafeAreaView`, así el encabezado nunca queda debajo de la barra de notificaciones, el recorte de la cámara o la barra de gestos, en cualquier tamaño de pantalla.
 
+## Alcance
+
+**Implementado en el hackathon:** PIN local con bloqueo, TOTP SHA-1/256/512 sin conexión, cifrado AES-256-GCM, lectura de QR `otpauth://`, respaldo cifrado con barra de progreso y cerrojo contra doble tap, panel de servicio soberano con JWT Ed25519, anti-replay, auditoría y modelo de riesgo local, tema claro/oscuro/sistema y animaciones ligeras.
+
+**Limitaciones y módulos fuera de alcance:** la versión web es solo entorno de prueba (`localStorage`, sin secretos reales); HTTP se usa únicamente en desarrollo y producción exige HTTPS con WAF; no hay recuperación automática si se desinstala la app sin exportar el respaldo; las anti-capturas no protegen contra dispositivos rooteados ni cámaras externas; no hay integración con Google Authenticator, Authy, SMS ni nubes de terceros.
+
 ## Requisitos
 
 - Node 20+ y npm.
