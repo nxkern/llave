@@ -22,7 +22,7 @@ La app genera códigos **offline**, y opcionalmente los valida contra el servido
 
 ## Funcionalidades
 
-- **PIN local de 6 dígitos** guardado como hash PBKDF2-HMAC-SHA1 con sal aleatoria; bloqueo exponencial tras 5 fallos.
+- **PIN local de 6 dígitos** guardado como hash PBKDF2-HMAC-SHA1 con sal aleatoria; bloqueo exponencial tras 5 fallos. **Biometría opcional** (Face ID, Touch ID o huella) para desbloqueo rápido con `expo-local-authentication`; el PIN sigue siendo el respaldo y Llave no guarda el PIN en el llavero.
 - **TOTP estándar**: SHA-1, SHA-256 y SHA-512; 6–8 dígitos; períodos de 15–120 s; ventana de verificación ±1 paso. SHA-1 es el valor por defecto al pegar una clave manual (compatibilidad con apps antiguas); una URI `otpauth://` trae su algoritmo y se respeta.
 - **Semillas CSPRNG** de 20/32/64 bytes según SHA-1/SHA-256/SHA-512 (`expo-crypto` en móvil, `node:crypto` en servidor).
 - **Cifrado en reposo** AES-256-GCM sobre el almacén seguro del sistema (Keychain / keystore). Web usa `localStorage` **solo para pruebas**.
@@ -32,7 +32,7 @@ La app genera códigos **offline**, y opcionalmente los valida contra el servido
 - **Servicio soberano**: inscripción, verificación, JWT EdDSA con claves locales, anti-replay, rate limiting, auditoría anonimizada e IA de riesgo.
 - **Corrección de deriva**: el servidor devuelve `driftSteps` y la app ajusta el reloj automáticamente.
 - **Anti-capturas**: al abrir la app se activa `FLAG_SECURE` en Android y el bloqueo de capturas/grabaciones en iOS 13+, más un desenfoque del app switcher en iOS. La pantalla principal muestra el estado real de la protección. En web el navegador no ofrece esta API y la app lo indica.
-- **Bloqueo automático** al enviar la app a segundo plano y pantalla de error visible si falla el arranque.
+- **Bloqueo automático** al enviar la app a segundo plano y pantalla de error visible si falla el arranque. Al volver, se puede pedir Face ID/huella solo si el usuario la activó en Ajustes; si falla, se usa el PIN.
 - **Interfaz renovada**: fondo con gradiente, tarjetas translúcidas, iconos vectoriales, códigos grandes, panel de ajustes tipo hoja inferior y diálogos propios compatibles con web y móvil (`expo-linear-gradient`, `@expo/vector-icons`, `expo-font`).
 - **Área segura global**: `SafeAreaProvider` envuelve la app y `Background` usa `SafeAreaView`, así el encabezado nunca queda debajo de la barra de notificaciones, el recorte de la cámara o la barra de gestos, en cualquier tamaño de pantalla.
 
@@ -94,6 +94,10 @@ npm run web
 
 La web usa `localStorage` porque `expo-secure-store` no tiene implementación web: **no guardes secretos reales ahí**.
 
+### Biometría opcional (móvil)
+
+En **Ajustes → Desbloqueo biométrico** puedes activar Face ID, Touch ID o huella si el dispositivo tiene hardware y una biometría enrolada. Es un atajo de desbloqueo: la verificación la hace el sistema operativo, Llave no guarda el PIN en Keychain/keystore y el PIN de 6 dígitos sigue siendo el respaldo. En web o en dispositivos sin biometría, el ajuste aparece desactivado y el acceso sigue siendo por PIN.
+
 ### Anti-capturas (móvil)
 
 La protección se activa sola al abrir la app (`src/core/screenGuard.ts`, basado en `expo-screen-capture`, incluido en Expo Go):
@@ -123,7 +127,7 @@ El PIN nunca se envía ni se guarda en el archivo. Un PIN erróneo y un archivo 
 ## Verificación
 
 ```bash
-npm test              # 43 pruebas: RFC 2104/2202, 2898/6070, 4231, 6238, cola, flujo HTTP, QR, anti-capturas, respaldo, bóveda e issuers
+npm test              # 47 pruebas: RFC 2104/2202, 2898/6070, 4231, 6238, cola, flujo HTTP, QR, anti-capturas, respaldo, bóveda, issuers y biometría
 npm run typecheck
 npx expo-doctor       # 20/20
 npx expo export --platform android
@@ -135,7 +139,7 @@ La matriz completa de cumplimiento del pliego está en [`CUMPLIMIENTO.md`](CUMPL
 ## Estructura
 
 ```
-src/core/       SHA-1/256/512, HMAC, PBKDF2, Base32, TOTP, AES-256-GCM, riesgo, PIN, anti-capturas, respaldo, issuers
+src/core/       SHA-1/256/512, HMAC, PBKDF2, Base32, TOTP, AES-256-GCM, riesgo, PIN, biometría, anti-capturas, respaldo, issuers
 src/storage/    secure-store + cifrado local + configuración del servicio + archivos y bóveda de respaldos
 src/screens/    PIN, desbloqueo, cuentas, escáner QR, alta de cuenta, panel soberano, respaldo
 src/components/ teclado numérico del PIN y diálogos
