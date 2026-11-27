@@ -272,7 +272,6 @@ function AppContent({ onThemeModeChange }: { onThemeModeChange: (mode: ThemeMode
           pinRecord={pinRecord}
           settings={settings}
           onSettingsChange={updateSettings}
-          onThemeModeChange={updateThemeMode}
           onSuccess={() => setPhase('list')}
           onReset={resetEverything}
         />

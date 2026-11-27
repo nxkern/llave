@@ -8,14 +8,13 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import PinPad from '../components/PinPad';
 import { authenticateBiometrics, getBiometricsAvailability } from '../core/biometrics';
 import { lockDurationForAttempt, verifyPin, type PinRecord } from '../core/auth';
-import { radius, shadow, useTheme, type ColorTokens, type ThemeMode } from '../theme';
+import { radius, shadow, useTheme, type ColorTokens } from '../theme';
 import type { Settings } from '../storage/storage';
 
 type Props = {
   pinRecord: PinRecord;
   settings: Settings;
   onSettingsChange: (settings: Settings) => void;
-  onThemeModeChange?: (mode: ThemeMode) => void;
   onSuccess: () => void;
   onReset: () => void;
 };
