@@ -5,9 +5,11 @@ import * as Crypto from 'expo-crypto';
 import AddAccountScreen from './src/screens/AddAccountScreen';
 import AccountsScreen from './src/screens/AccountsScreen';
 import ServiceScreen from './src/screens/ServiceScreen';
+import ScanQrScreen from './src/screens/ScanQrScreen';
 import SetupScreen from './src/screens/SetupScreen';
 import UnlockScreen from './src/screens/UnlockScreen';
 import type { PinRecord } from './src/core/auth';
+import { parseOtpauth } from './src/core/otpauth';
 import {
   clearAll,
   DEFAULT_SETTINGS,
@@ -25,7 +27,7 @@ import {
 } from './src/storage/storage';
 import { colors } from './src/theme';
 
-type Phase = 'loading' | 'setup' | 'unlock' | 'list' | 'add' | 'service';
+type Phase = 'loading' | 'setup' | 'unlock' | 'list' | 'add' | 'scan' | 'service';
 
 const BOOT_TIMEOUT_MS = 10000;
 
@@ -43,6 +45,7 @@ export default function App() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [serviceConfig, setServiceConfig] = useState<ServiceConfig | null>(null);
+  const [pendingUri, setPendingUri] = useState('');
 
   useEffect(() => {
     let mounted = true;
@@ -95,7 +98,9 @@ export default function App() {
     const subscription = AppState.addEventListener('change', (state) => {
       if (state !== 'active') {
         setPhase((current) =>
-          current === 'list' || current === 'add' || current === 'service' ? 'unlock' : current,
+          current === 'list' || current === 'add' || current === 'scan' || current === 'service'
+            ? 'unlock'
+            : current,
         );
       }
     });
@@ -129,6 +134,31 @@ export default function App() {
   const updateService = (next: ServiceConfig) => {
     setServiceConfig(next);
     void saveServiceConfig(next);
+  };
+
+  const handleScannedUri = (uri: string) => {
+    const parsed = parseOtpauth(uri);
+    if ((parsed?.serverUrl || parsed?.accountId) && serviceConfig) {
+      updateService({
+        ...serviceConfig,
+        url: parsed.serverUrl ?? serviceConfig.url,
+        accountId: parsed.accountId ?? serviceConfig.accountId,
+        token: undefined,
+        tokenExpiresAt: undefined,
+      });
+    }
+    setPendingUri(uri);
+    setPhase('add');
+  };
+
+  const startScan = () => {
+    setPendingUri('');
+    setPhase('scan');
+  };
+
+  const finishScan = (account: Account) => {
+    setPendingUri('');
+    addAccount(account);
   };
 
   const deleteAccount = (id: string) => {
@@ -205,11 +235,28 @@ export default function App() {
     );
   }
 
+  if (phase === 'scan') {
+    return (
+      <>
+        <StatusBar style="light" />
+        <ScanQrScreen onScanned={handleScannedUri} onCancel={() => setPhase('list')} />
+      </>
+    );
+  }
+
   if (phase === 'add') {
     return (
       <>
         <StatusBar style="light" />
-        <AddAccountScreen onSave={addAccount} onCancel={() => setPhase('list')} />
+        <AddAccountScreen
+          initialInput={pendingUri}
+          onSave={finishScan}
+          onScan={startScan}
+          onCancel={() => {
+            setPendingUri('');
+            setPhase('list');
+          }}
+        />
       </>
     );
   }
@@ -237,7 +284,7 @@ export default function App() {
         accounts={accounts}
         settings={settings}
         onSettingsChange={updateSettings}
-        onAdd={() => setPhase('add')}
+        onAdd={startScan}
         onDelete={deleteAccount}
         onLock={() => setPhase('unlock')}
         onService={() => setPhase('service')}

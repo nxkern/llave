@@ -23,11 +23,13 @@ import type { Account } from '../storage/storage';
 type Props = {
   onSave: (account: Account) => void;
   onCancel: () => void;
+  initialInput?: string;
+  onScan: () => void;
 };
 
-export default function AddAccountScreen({ onSave, onCancel }: Props) {
-  const [alias, setAlias] = useState('');
-  const [input, setInput] = useState('');
+export default function AddAccountScreen({ onSave, onCancel, initialInput = '', onScan }: Props) {
+  const [alias, setAlias] = useState(() => parseOtpauth(initialInput)?.label ?? '');
+  const [input, setInput] = useState(initialInput);
   // SHA-1 es el valor por defecto histórico: los secretos que vienen de otras
   // apps (Google Authenticator, Authy, etc.) casi siempre usan SHA-1.
   const [algorithm, setAlgorithm] = useState<HashAlgorithm>('SHA1');
@@ -183,6 +185,11 @@ export default function AddAccountScreen({ onSave, onCancel }: Props) {
               multiline
             />
 
+            <Pressable onPress={onScan} style={styles.scanButton} accessibilityRole="button">
+              <Ionicons name="scan-outline" size={16} color={colors.accent} />
+              <Text style={styles.generateText}>Escanear QR del servicio</Text>
+            </Pressable>
+
             <Pressable onPress={generate} style={styles.generateButton} accessibilityRole="button">
               <Ionicons name="sparkles-outline" size={16} color={colors.accent} />
               <Text style={styles.generateText}>Generar semilla local (CSPRNG)</Text>
@@ -320,6 +327,14 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   generateText: { color: colors.accent, fontSize: 12.5, fontWeight: '700' },
+  scanButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    marginTop: 10,
+    alignSelf: 'flex-start',
+    paddingVertical: 4,
+  },
   preview: {
     backgroundColor: colors.accentSoft,
     borderWidth: 1,
