@@ -41,7 +41,10 @@ export default function AddAccountScreen({ onSave, onCancel, initialInput = '', 
   const period = parsed?.period ?? 30;
   const digits = parsed?.digits ?? 6;
   const effectiveAlgorithm = (parsed?.algorithm as HashAlgorithm) || algorithm;
-  const brand = useMemo(() => issuerTheme(parsed?.issuer, alias), [parsed?.issuer, alias]);
+  const brand = useMemo(
+    () => issuerTheme(parsed?.issuer, alias, input),
+    [parsed?.issuer, alias, input],
+  );
   const knownIssuer = brand.id !== DEFAULT_ISSUER_THEME.id;
 
   const preview = useMemo(() => {
@@ -96,7 +99,8 @@ export default function AddAccountScreen({ onSave, onCancel, initialInput = '', 
     onSave({
       id,
       alias: alias.trim(),
-      issuer: parsed?.issuer,
+      issuer:
+        parsed?.issuer ?? (knownIssuer ? brand.label : undefined),
       secret,
       algorithm: effectiveAlgorithm,
       period,
@@ -146,6 +150,10 @@ export default function AddAccountScreen({ onSave, onCancel, initialInput = '', 
                   Emisor detectado: {brand.label} · color e icono locales
                 </Text>
               </View>
+            ) : parsed?.issuer ? (
+              <Text style={styles.unknownText}>
+                Emisor del servicio: {parsed.issuer} (sin tema local)
+              </Text>
             ) : null}
           </View>
 
@@ -192,7 +200,7 @@ export default function AddAccountScreen({ onSave, onCancel, initialInput = '', 
               onChangeText={changeInput}
               placeholder="JBSWY3DPEHPK3PXP o otpauth://totp/..."
               placeholderTextColor={colors.faint}
-              autoCapitalize="characters"
+              autoCapitalize={input.trim().toLowerCase().startsWith('otpauth://') ? 'none' : 'characters'}
               autoCorrect={false}
               multiline
             />
@@ -303,6 +311,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   detectedText: { color: colors.muted, fontSize: 11.5, flexShrink: 1 },
+  unknownText: { color: colors.faint, fontSize: 11.5, marginTop: 10 },
   input: {
     backgroundColor: 'rgba(0,0,0,0.20)',
     borderWidth: 1,

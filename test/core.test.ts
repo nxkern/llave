@@ -4,6 +4,7 @@ import test from 'node:test';
 import { base32Decode } from '../src/core/base32';
 import { bytesToHex, hexToBytes, utf8Encode } from '../src/core/bytes';
 import { hmacSha1 } from '../src/core/hmac';
+import { issuerTheme } from '../src/core/issuerTheme';
 import { makePinRecord, verifyPin } from '../src/core/auth';
 import { parseOtpauth } from '../src/core/otpauth';
 import { pbkdf2Sha1 } from '../src/core/pbkdf2';
@@ -87,6 +88,7 @@ test('parsea una URI otpauth://', () => {
     serverUrl: undefined,
     accountId: undefined,
   });
+  assert.equal(issuerTheme(parsed?.issuer, parsed?.label).id, 'github');
   assert.equal(parseOtpauth('https://ejemplo.com'), null);
 });
 

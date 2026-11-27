@@ -355,7 +355,13 @@ export function findIssuerTheme(...names: Array<string | undefined>): IssuerThem
   return null;
 }
 
-/** Tema de una cuenta: primero el issuer de la URI, luego su alias visible. */
-export function issuerTheme(issuer?: string, alias?: string): IssuerTheme {
-  return findIssuerTheme(issuer, alias) ?? DEFAULT_ISSUER_THEME;
+/**
+ * Tema de una cuenta: primero el `issuer` de la URI, luego el alias visible y,
+ * como último recurso, el texto de la URI original (por si el QR puso el nombre
+ * del servicio en la etiqueta o en una URL y no en el parámetro `issuer`).
+ */
+export function issuerTheme(issuer?: string, alias?: string, rawUri?: string): IssuerTheme {
+  return (
+    findIssuerTheme(issuer, alias) ?? findIssuerTheme(rawUri) ?? DEFAULT_ISSUER_THEME
+  );
 }

@@ -57,6 +57,28 @@ test('el issuer conocido manda sobre el alias; si falta, se usa el alias', () =>
   assert.equal(issuerTheme(undefined, undefined).color, DEFAULT_ISSUER_THEME.color);
 });
 
+test('detecta el emisor desde la URI completa aunque falte el parámetro issuer', () => {
+  const githubUri =
+    'otpauth://totp/GitHub:maria?secret=JBSWY3DPEHPK3PXP&algorithm=SHA1&digits=6&period=30';
+  assert.equal(issuerTheme(undefined, 'maria', githubUri).id, 'github');
+  assert.equal(
+    issuerTheme(
+      undefined,
+      'maria',
+      'otpauth://totp/maria?secret=JBSWY3DPEHPK3PXP&issuer=GitHub',
+    ).id,
+    'github',
+  );
+  assert.equal(
+    issuerTheme(
+      undefined,
+      'equipo',
+      'otpauth://totp/equipo?secret=JBSWY3DPEHPK3PXP&issuer=Discord',
+    ).id,
+    'discord',
+  );
+});
+
 test('el registro es local, tiene ids únicos y usa colores e iconos de la app', () => {
   const ids = ISSUER_THEMES.map((theme) => theme.id);
   assert.equal(new Set(ids).size, ids.length);
