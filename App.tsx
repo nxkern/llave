@@ -116,7 +116,7 @@ function AppContent({ onThemeModeChange }: { onThemeModeChange: (mode: ThemeMode
   // Al pasar a segundo plano se pide el PIN otra vez al volver.
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') {
+      if (state !== 'background') {
         setPhase((current) =>
           current === 'list' || current === 'add' || current === 'scan' ||
           current === 'service' || current === 'backup'

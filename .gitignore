@@ -5,3 +5,8 @@ dist/
 .DS_Store
 server/.keys/
 server/.data/
+
+# nixos
+.direnv
+.envrc
+.envrc.example
