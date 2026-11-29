@@ -39,7 +39,8 @@ export default function UnlockScreen({
     const [now, setNow] = useState(Date.now());
     const [confirmReset, setConfirmReset] = useState(false);
     const autoBioTried = useRef(false);
-    const [foregroundTick, setForegroundTick] = useState(0);
+    const [_, setForegroundTick] = useState(0);
+     
 
     useEffect(() => {
         const timer = setInterval(() => setNow(Date.now()), 1000);
