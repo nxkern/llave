@@ -5,12 +5,18 @@
     "version": "1.0.1",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
+    "icon": "./assets/icon.png",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "ve.llave.autenticador"
     },
     "android": {
-      "package": "ve.llave.autenticador"
+      "package": "ve.llave.autenticador",
+      "adaptiveIcon": {
+          "foregroundImage": "./assets/adaptive-icon.png",
+          "backgroundColor": "#1E4FA8"
+      },
+      "versionCode": 1
     },
     "web": {
       "bundler": "metro"

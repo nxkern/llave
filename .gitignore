@@ -10,3 +10,9 @@ server/.data/
 .direnv
 .envrc
 .envrc.example
+
+
+# builds
+llave-v1.0.1.apk
+android/
+
